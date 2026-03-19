@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SafeWatch — Admin Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@400;600;700;900&family=Barlow+Condensed:wght@700;900&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#07090c;--surf:#0f1318;--surf2:#161b22;--surf3:#1c2230;
+  --border:#21283a;--border2:#2a3347;
+  --accent:#f5a623;--accent2:#e8890d;
+  --danger:#e53e3e;--ok:#38a169;--info:#3182ce;
+  --text:#e2e8f0;--text2:#a0aec0;--text3:#4a5568;
+  --mono:'Share Tech Mono',monospace;
+  --sans:'Barlow',sans-serif;
+  --cond:'Barlow Condensed',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow:hidden;}
+
+/* ── BACKGROUND ── */
+.bg-grid{
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(245,166,35,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,166,35,0.03) 1px, transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+}
+.bg-glow{
+  position:fixed;
+  top:-200px;left:50%;transform:translateX(-50%);
+  width:800px;height:500px;
+  background:radial-gradient(ellipse, rgba(245,166,35,0.08) 0%, transparent 70%);
+  pointer-events:none;
+}
+
+/* ── LAYOUT ── */
+.page{
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  position:relative;
+  z-index:1;
+}
+
+/* ── CARD ── */
+.card{
+  width:100%;
+  max-width:440px;
+  background:var(--surf);
+  border:1px solid var(--border2);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 24px 64px rgba(0,0,0,0.5), 0 0 0 1px rgba(245,166,35,0.05);
+  animation:cardIn 0.4s ease;
+}
+@keyframes cardIn{
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* ── HEADER ── */
+.card-head{
+  padding:28px 32px 24px;
+  background:linear-gradient(135deg, rgba(245,166,35,0.08) 0%, transparent 60%);
+  border-bottom:1px solid var(--border);
+  text-align:center;
+}
+.logo-wrap{
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:16px;
+}
+.logo-icon{
+  width:44px;height:44px;
+  background:var(--accent);
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;
+  box-shadow:0 4px 16px rgba(245,166,35,0.3);
+}
+.logo-text{
+  font-family:var(--cond);
+  font-size:26px;
+  font-weight:900;
+  letter-spacing:1px;
+}
+.logo-text span{color:var(--accent);}
+.card-subtitle{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:var(--text3);
+  margin-top:4px;
+}
+.tab-row{
+  display:flex;
+  gap:4px;
+  margin-top:16px;
+}
+.tab-btn{
+  flex:1;
+  padding:8px;
+  border:1px solid var(--border);
+  background:transparent;
+  color:var(--text3);
+  font-family:var(--sans);
+  font-size:12px;
+  font-weight:600;
+  border-radius:8px;
+  cursor:pointer;
+  transition:all 0.15s;
+}
+.tab-btn.active{
+  background:rgba(245,166,35,0.12);
+  border-color:rgba(245,166,35,0.3);
+  color:var(--accent);
+}
+.tab-btn:hover:not(.active){
+  background:var(--surf2);
+  color:var(--text2);
+}
+
+/* ── FORM BODY ── */
+.card-body{padding:28px 32px;}
+
+.form-panel{display:none;}
+.form-panel.active{display:block;}
+
+.fg{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;}
+.lbl{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color:var(--text3);
+}
+.inp-wrap{position:relative;}
+.inp-icon{
+  position:absolute;
+  left:12px;top:50%;transform:translateY(-50%);
+  font-size:16px;
+  pointer-events:none;
+  opacity:0.5;
+}
+.inp{
+  width:100%;
+  padding:11px 12px 11px 38px;
+  background:var(--surf2);
+  border:1px solid var(--border2);
+  border-radius:8px;
+  color:var(--text);
+  font-size:14px;
+  font-family:var(--sans);
+  outline:none;
+  transition:all 0.15s;
+}
+.inp:focus{
+  border-color:var(--accent);
+  background:var(--surf3);
+  box-shadow:0 0 0 3px rgba(245,166,35,0.1);
+}
+.inp.error{border-color:var(--danger);}
+.inp.ok{border-color:var(--ok);}
+
+/* Password toggle */
+.pw-toggle{
+  position:absolute;
+  right:12px;top:50%;transform:translateY(-50%);
+  background:none;border:none;
+  color:var(--text3);cursor:pointer;
+  font-size:16px;padding:0;
+}
+.pw-toggle:hover{color:var(--text2);}
+
+/* Submit button */
+.btn-submit{
+  width:100%;
+  padding:13px;
+  background:var(--accent);
+  border:none;
+  border-radius:8px;
+  color:#000;
+  font-family:var(--sans);
+  font-size:15px;
+  font-weight:700;
+  cursor:pointer;
+  transition:all 0.2s;
+  position:relative;
+  overflow:hidden;
+  margin-top:4px;
+}
+.btn-submit:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 6px 20px rgba(245,166,35,0.3);}
+.btn-submit:active{transform:translateY(0);}
+.btn-submit:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.btn-submit .spinner{
+  display:none;
+  width:18px;height:18px;
+  border:2px solid rgba(0,0,0,0.3);
+  border-top-color:#000;
+  border-radius:50%;
+  animation:spin 0.7s linear infinite;
+  margin:0 auto;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* Status message */
+.status{
+  padding:10px 14px;
+  border-radius:8px;
+  font-size:13px;
+  margin-bottom:14px;
+  display:none;
+  align-items:center;
+  gap:8px;
+  line-height:1.4;
+}
+.s-err{background:rgba(229,62,62,0.1);border:1px solid rgba(229,62,62,0.3);color:#fc8181;}
+.s-ok {background:rgba(56,161,105,0.1);border:1px solid rgba(56,161,105,0.3);color:#68d391;}
+
+/* Password strength */
+.pw-strength{margin-top:6px;height:3px;background:var(--surf3);border-radius:3px;overflow:hidden;}
+.pw-fill{height:100%;border-radius:3px;transition:width 0.3s,background 0.3s;width:0;}
+
+/* Footer */
+.card-foot{
+  padding:16px 32px;
+  border-top:1px solid var(--border);
+  text-align:center;
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--text3);
+  letter-spacing:1px;
+}
+
+/* First-run banner */
+.first-run-banner{
+  padding:12px 16px;
+  background:rgba(49,130,206,0.1);
+  border:1px solid rgba(49,130,206,0.25);
+  border-radius:8px;
+  font-size:12px;
+  color:#90cdf4;
+  margin-bottom:16px;
+  line-height:1.5;
+}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<div class="page">
+  <div class="card">
+
+    <!-- Header -->
+    <div class="card-head">
+      <div class="logo-wrap">
+        <div class="logo-icon">🦺</div>
+        <div>
+          <div class="logo-text">Safe<span>Watch</span></div>
+        </div>
+      </div>
+      <div class="card-subtitle">PPE Compliance &amp; Attendance System</div>
+
+      <div class="tab-row" id="tab-row">
+        <button class="tab-btn active" id="tab-login"    onclick="showTab('login')">🔐 Login</button>
+        <button class="tab-btn"        id="tab-register" onclick="showTab('register')" id="tab-register-btn">📝 Register</button>
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="card-body">
+
+      <!-- ── LOGIN FORM ── -->
+      <div class="form-panel active" id="panel-login">
+        <div id="login-status" class="status"></div>
+
+        <div class="fg">
+          <label class="lbl">Admin ID</label>
+          <div class="inp-wrap">
+            <span class="inp-icon">👤</span>
+            <input class="inp" id="l-id" type="text" placeholder="Enter your admin ID" autocomplete="username" autofocus/>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label class="lbl">Password</label>
+          <div class="inp-wrap">
+            <span class="inp-icon">🔑</span>
+            <input class="inp" id="l-pw" type="password" placeholder="Enter your password" autocomplete="current-password"/>
+            <button class="pw-toggle" type="button" onclick="togglePw('l-pw',this)">👁</button>
+          </div>
+        </div>
+
+        <button class="btn-submit" id="login-btn" onclick="doLogin()">
+          <span id="login-btn-text">Login to SafeWatch</span>
+          <div class="spinner" id="login-spinner"></div>
+        </button>
+      </div>
+
+      <!-- ── REGISTER FORM ── -->
+      <div class="form-panel" id="panel-register">
+        <div id="reg-status" class="status"></div>
+
+        <div class="first-run-banner" id="first-run-msg" style="display:none">
+          ℹ No admin account exists yet. Create the first admin account to access the system.
+        </div>
+
+        <div class="fg">
+          <label class="lbl">Admin ID</label>
+          <div class="inp-wrap">
+            <span class="inp-icon">👤</span>
+            <input class="inp" id="r-id" type="text" placeholder="e.g. ADMIN001" autocomplete="username"/>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label class="lbl">Full Name</label>
+          <div class="inp-wrap">
+            <span class="inp-icon">🏷</span>
+            <input class="inp" id="r-name" type="text" placeholder="e.g. Rajesh Kumar"/>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label class="lbl">Password</label>
+          <div class="inp-wrap">
+            <span class="inp-icon">🔑</span>
+            <input class="inp" id="r-pw" type="password" placeholder="Minimum 6 characters" oninput="checkStrength()" autocomplete="new-password"/>
+            <button class="pw-toggle" type="button" onclick="togglePw('r-pw',this)">👁</button>
+          </div>
+          <div class="pw-strength"><div class="pw-fill" id="pw-fill"></div></div>
+        </div>
+
+        <div class="fg">
+          <label class="lbl">Confirm Password</label>
+          <div class="inp-wrap">
+            <span class="inp-icon">🔒</span>
+            <input class="inp" id="r-pw2" type="password" placeholder="Re-enter password" autocomplete="new-password"/>
+            <button class="pw-toggle" type="button" onclick="togglePw('r-pw2',this)">👁</button>
+          </div>
+        </div>
+
+        <button class="btn-submit" id="reg-btn" onclick="doRegister()">
+          <span id="reg-btn-text">Create Admin Account</span>
+          <div class="spinner" id="reg-spinner"></div>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="card-foot" id="card-foot">SAFEWATCH v1.0 &nbsp;·&nbsp; INDUSTRIAL PPE COMPLIANCE</div>
+
+  </div>
+</div>
+
+<script>
+var API = '/api';
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+window.onload = function() {
+  // Check if already logged in
+  fetch(API + '/auth/status')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d.logged_in) {
+        window.location.href = '/';
+        return;
+      }
+      // If no admin registered yet — show register tab by default
+      if (!d.has_admin) {
+        showTab('register');
+        document.getElementById('first-run-msg').style.display = 'block';
+        // Hide login tab since no admin exists
+        document.getElementById('tab-login').style.display = 'none';
+      }
+    })
+    .catch(function(){});
+
+  // Enter key support
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      var active = document.querySelector('.form-panel.active');
+      if (active && active.id === 'panel-login')    doLogin();
+      if (active && active.id === 'panel-register') doRegister();
+    }
+  });
+};
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.form-panel').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  clearStatus();
+}
+
+// ── LOGIN ─────────────────────────────────────────────────────────────────────
+function doLogin() {
+  var id = document.getElementById('l-id').value.trim();
+  var pw = document.getElementById('l-pw').value.trim();
+
+  if (!id || !pw) { showStatus('login', 'Enter your Admin ID and password', 'err'); return; }
+
+  setLoading('login', true);
+  clearStatus();
+
+  fetch(API + '/auth/login', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ admin_id: id, password: pw }),
+    credentials: 'include'
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(d){
+    setLoading('login', false);
+    if (d.success) {
+      showStatus('login', '✓ Welcome back, ' + d.name + '! Redirecting...', 'ok');
+      setTimeout(function(){ window.location.href = '/'; }, 800);
+    } else {
+      showStatus('login', '✗ ' + (d.error || 'Login failed'), 'err');
+      document.getElementById('l-pw').value = '';
+      document.getElementById('l-pw').focus();
+    }
+  })
+  .catch(function(e){
+    setLoading('login', false);
+    showStatus('login', '✗ Cannot connect to server: ' + e.message, 'err');
+  });
+}
+
+// ── REGISTER ─────────────────────────────────────────────────────────────────
+function doRegister() {
+  var id   = document.getElementById('r-id').value.trim();
+  var name = document.getElementById('r-name').value.trim();
+  var pw   = document.getElementById('r-pw').value.trim();
+  var pw2  = document.getElementById('r-pw2').value.trim();
+
+  if (!id)   { showStatus('reg', 'Admin ID is required', 'err'); return; }
+  if (!name) { showStatus('reg', 'Full name is required', 'err'); return; }
+  if (!pw)   { showStatus('reg', 'Password is required',  'err'); return; }
+  if (pw.length < 6) { showStatus('reg', 'Password must be at least 6 characters', 'err'); return; }
+  if (pw !== pw2)    { showStatus('reg', 'Passwords do not match', 'err'); return; }
+
+  setLoading('reg', true);
+  clearStatus();
+
+  fetch(API + '/auth/register', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ admin_id: id, name: name, password: pw }),
+    credentials: 'include'
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(d){
+    setLoading('reg', false);
+    if (d.success) {
+      showStatus('reg', '✓ Admin account created! Entering system...', 'ok');
+      setTimeout(function(){ window.location.href = '/'; }, 900);
+    } else {
+      showStatus('reg', '✗ ' + (d.error || 'Registration failed'), 'err');
+    }
+  })
+  .catch(function(e){
+    setLoading('reg', false);
+    showStatus('reg', '✗ ' + e.message, 'err');
+  });
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function togglePw(inputId, btn) {
+  var inp = document.getElementById(inputId);
+  if (inp.type === 'password') { inp.type = 'text';     btn.textContent = '🙈'; }
+  else                          { inp.type = 'password'; btn.textContent = '👁';  }
+}
+
+function checkStrength() {
+  var pw   = document.getElementById('r-pw').value;
+  var fill = document.getElementById('pw-fill');
+  var len  = pw.length;
+  var score = 0;
+  if (len >= 6)  score++;
+  if (len >= 10) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  var colors = ['','#e53e3e','#ed8936','#d69e2e','#38a169','#38a169'];
+  var widths  = ['0%','20%','40%','65%','85%','100%'];
+  fill.style.width      = widths[score] || '0%';
+  fill.style.background = colors[score] || '';
+}
+
+function showStatus(prefix, msg, type) {
+  var el = document.getElementById(prefix + '-status');
+  if (!el) return;
+  el.className = 'status s-' + type;
+  el.textContent = msg;
+  el.style.display = 'flex';
+}
+
+function clearStatus() {
+  document.querySelectorAll('.status').forEach(function(el){
+    el.style.display = 'none'; el.textContent = '';
+  });
+}
+
+function setLoading(prefix, on) {
+  var btn  = document.getElementById(prefix + '-btn');
+  var txt  = document.getElementById(prefix + '-btn-text');
+  var spin = document.getElementById(prefix + '-spinner');
+  btn.disabled       = on;
+  txt.style.display  = on ? 'none'   : 'block';
+  spin.style.display = on ? 'block'  : 'none';
+}
+</script>
+</body>
+</html>

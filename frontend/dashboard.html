@@ -1,0 +1,2477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PPE Compliance & Attendance Management</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600;700;900&family=Barlow+Condensed:wght@700;900&display=swap" rel="stylesheet"/>
+<style>
+/* ── INDUSTRIAL DARK THEME ─────────────────────────────────────────── */
+:root {
+  --bg:         #0a0c0f;
+  --surface:    #111419;
+  --surface2:   #181c23;
+  --surface3:   #1e232d;
+  --border:     #252b38;
+  --border2:    #2e3647;
+  --accent:     #f5a623;
+  --accent2:    #e8890d;
+  --danger:     #e53e3e;
+  --warning:    #ed8936;
+  --success:    #38a169;
+  --info:       #3182ce;
+  --frozen:     #805ad5;
+  --text:       #e2e8f0;
+  --text2:      #a0aec0;
+  --text3:      #718096;
+  --mono:       'Share Tech Mono', monospace;
+  --sans:       'Barlow', sans-serif;
+  --cond:       'Barlow Condensed', sans-serif;
+  --glow:       0 0 20px rgba(245, 166, 35, 0.15);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+/* ── SCANLINE TEXTURE ─── */
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events:none;
+  z-index:9999;
+}
+
+/* ── LAYOUT ────────────────────────────────────────────────────────── */
+.app { display:flex; height:100vh; overflow:hidden; }
+
+/* ── SIDEBAR ───────────────────────────────────────────────────────── */
+.sidebar {
+  width: 240px;
+  min-width: 240px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-logo {
+  padding: 20px 16px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-logo .logo-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.logo-icon {
+  width: 34px;
+  height: 34px;
+  background: var(--accent);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.logo-text {
+  font-family: var(--cond);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: var(--text);
+  line-height: 1;
+}
+.logo-sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text3);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding-left: 44px;
+}
+
+.sidebar-status {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text3);
+  font-family: var(--mono);
+}
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  animation: pulse-dot 2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+@keyframes pulse-dot {
+  0%,100%{ box-shadow: 0 0 0 0 rgba(56,161,105,0.5); }
+  50%{ box-shadow: 0 0 0 5px rgba(56,161,105,0); }
+}
+
+.nav-section {
+  padding: 12px 10px 6px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text3);
+  text-transform: uppercase;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  margin: 1px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text2);
+  font-weight: 500;
+  transition: all 0.15s;
+  font-size: 13px;
+  position: relative;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active {
+  background: rgba(245,166,35,0.12);
+  color: var(--accent);
+  border: 1px solid rgba(245,166,35,0.2);
+}
+.nav-item.active::before {
+  content:'';
+  position:absolute;
+  left:0; top:50%;
+  transform:translateY(-50%);
+  width:3px; height:60%;
+  background:var(--accent);
+  border-radius:0 3px 3px 0;
+}
+.nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left:auto;
+  background:var(--danger);
+  color:#fff;
+  font-family:var(--mono);
+  font-size:10px;
+  padding:1px 6px;
+  border-radius:10px;
+  min-width:18px;
+  text-align:center;
+}
+
+.sidebar-footer {
+  margin-top:auto;
+  padding:12px 16px;
+  border-top:1px solid var(--border);
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--text3);
+}
+.sidebar-footer .time-display {
+  font-size:18px;
+  color:var(--accent);
+  margin-bottom:2px;
+  font-weight:bold;
+}
+
+/* ── MAIN CONTENT ──────────────────────────────────────────────────── */
+.main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+
+.topbar {
+  height:52px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  padding:0 20px;
+  gap:16px;
+  flex-shrink:0;
+}
+.topbar-title {
+  font-family:var(--cond);
+  font-size:20px;
+  font-weight:900;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  flex:1;
+}
+.topbar-title span { color:var(--accent); }
+
+.topbar-actions { display:flex; gap:8px; align-items:center; }
+
+.btn {
+  padding:6px 14px;
+  border-radius:6px;
+  border:none;
+  cursor:pointer;
+  font-family:var(--sans);
+  font-size:12px;
+  font-weight:600;
+  transition:all 0.15s;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.btn-primary { background:var(--accent); color:#000; }
+.btn-primary:hover { background:var(--accent2); }
+.btn-danger  { background:var(--danger); color:#fff; }
+.btn-ghost   { background:transparent; color:var(--text2); border:1px solid var(--border2); }
+.btn-ghost:hover { background:var(--surface2); color:var(--text); }
+.btn-success { background:var(--success); color:#fff; }
+.btn-sm { padding:4px 10px; font-size:11px; }
+
+.content {
+  flex:1;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:20px;
+  scrollbar-width:thin;
+  scrollbar-color:var(--border2) transparent;
+}
+
+/* ── PAGES ─────────────────────────────────────────────────────────── */
+.page { display:none; }
+.page.active { display:block; }
+
+/* ── KPI CARDS ─────────────────────────────────────────────────────── */
+.kpi-grid {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:14px;
+  margin-bottom:20px;
+}
+.kpi-card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:16px;
+  position:relative;
+  overflow:hidden;
+  transition:border-color 0.2s;
+}
+.kpi-card:hover { border-color:var(--border2); }
+.kpi-card::after {
+  content:'';
+  position:absolute;
+  bottom:0; left:0; right:0;
+  height:3px;
+}
+.kpi-card.present::after { background:var(--success); }
+.kpi-card.absent::after  { background:var(--danger); }
+.kpi-card.frozen::after  { background:var(--frozen); }
+.kpi-card.rate::after    { background:var(--accent); }
+
+.kpi-label {
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:1.5px;
+  color:var(--text3);
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+.kpi-value {
+  font-family:var(--cond);
+  font-size:40px;
+  font-weight:900;
+  line-height:1;
+  margin-bottom:4px;
+}
+.kpi-card.present .kpi-value { color:var(--success); }
+.kpi-card.absent  .kpi-value { color:var(--danger); }
+.kpi-card.frozen  .kpi-value { color:var(--frozen); }
+.kpi-card.rate    .kpi-value { color:var(--accent); }
+.kpi-sub { font-size:11px; color:var(--text3); }
+.kpi-icon {
+  position:absolute;
+  top:14px; right:16px;
+  font-size:28px;
+  opacity:0.15;
+}
+
+/* ── GRID LAYOUT ───────────────────────────────────────────────────── */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:14px; }
+.grid-65-35 { display:grid; grid-template-columns:1.8fr 1fr; gap:14px; margin-bottom:14px; }
+
+/* ── CARD ──────────────────────────────────────────────────────────── */
+.card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
+}
+.card-header {
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.card-title {
+  font-family:var(--cond);
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  color:var(--text2);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.card-title .dot {
+  width:8px; height:8px;
+  border-radius:50%;
+}
+.card-body { padding:14px; }
+
+/* ── ATTENDANCE TABLE ──────────────────────────────────────────────── */
+.att-table { width:100%; border-collapse:collapse; }
+.att-table th {
+  text-align:left;
+  padding:8px 10px;
+  font-family:var(--mono);
+  font-size:9px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:var(--text3);
+  border-bottom:1px solid var(--border);
+}
+.att-table td {
+  padding:9px 10px;
+  border-bottom:1px solid rgba(37,43,56,0.6);
+  font-size:13px;
+}
+.att-table tr:hover td { background:rgba(255,255,255,0.02); }
+
+.badge {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 8px;
+  border-radius:4px;
+  font-family:var(--mono);
+  font-size:10px;
+  font-weight:bold;
+  letter-spacing:0.5px;
+  text-transform:uppercase;
+}
+.badge-present { background:rgba(56,161,105,0.15); color:var(--success); border:1px solid rgba(56,161,105,0.3); }
+.badge-absent  { background:rgba(229,62,62,0.15);  color:var(--danger);  border:1px solid rgba(229,62,62,0.3); }
+.badge-frozen  { background:rgba(128,90,213,0.15); color:var(--frozen);  border:1px solid rgba(128,90,213,0.3); }
+
+.ppe-tag {
+  display:inline-block;
+  padding:2px 6px;
+  border-radius:3px;
+  font-size:10px;
+  margin:1px;
+  font-family:var(--mono);
+}
+.ppe-ok      { background:rgba(56,161,105,0.1);  color:var(--success); }
+.ppe-missing { background:rgba(229,62,62,0.1);   color:var(--danger);  }
+
+/* ── ALERT FEED ────────────────────────────────────────────────────── */
+.alert-feed { max-height:340px; overflow-y:auto; }
+.alert-item {
+  display:flex;
+  gap:12px;
+  padding:10px 14px;
+  border-bottom:1px solid var(--border);
+  animation:slideIn 0.3s ease;
+}
+@keyframes slideIn {
+  from { transform:translateX(-10px); opacity:0; }
+  to   { transform:translateX(0);     opacity:1; }
+}
+.alert-item:last-child { border-bottom:none; }
+.alert-item.critical .alert-icon { color:var(--danger); }
+.alert-item.high     .alert-icon { color:var(--warning); }
+.alert-item.medium   .alert-icon { color:#d69e2e; }
+.alert-icon { font-size:18px; flex-shrink:0; padding-top:1px; }
+.alert-body { flex:1; min-width:0; }
+.alert-msg  { font-size:12px; color:var(--text); line-height:1.4; margin-bottom:3px; }
+.alert-meta { font-family:var(--mono); font-size:10px; color:var(--text3); display:flex; gap:12px; }
+.alert-sev  {
+  display:inline-block;
+  padding:2px 7px;
+  border-radius:3px;
+  font-size:10px;
+  font-family:var(--mono);
+  font-weight:bold;
+  text-transform:uppercase;
+}
+.sev-critical { background:rgba(229,62,62,0.2);   color:var(--danger); }
+.sev-high     { background:rgba(237,137,54,0.2);  color:var(--warning); }
+.sev-medium   { background:rgba(214,158,46,0.2);  color:#d69e2e; }
+.sev-low      { background:rgba(56,161,105,0.2);  color:var(--success); }
+
+/* ── CAMERA FEED ────────────────────────────────────────────────────── */
+.camera-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.camera-cell {
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  overflow:hidden;
+  aspect-ratio:16/9;
+  position:relative;
+}
+.camera-cell img {
+  width:100%; height:100%; object-fit:cover;
+}
+.camera-overlay {
+  position:absolute;
+  bottom:0; left:0; right:0;
+  background:linear-gradient(transparent, rgba(0,0,0,0.8));
+  padding:8px 10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+}
+.camera-label {
+  font-family:var(--mono);
+  font-size:11px;
+  color:#fff;
+}
+.camera-stats {
+  display:flex;
+  gap:8px;
+  font-family:var(--mono);
+  font-size:10px;
+}
+.camera-placeholder {
+  width:100%; height:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  color:var(--text3);
+}
+.camera-placeholder .cam-icon { font-size:40px; opacity:0.3; }
+.live-dot {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-family:var(--mono);
+  font-size:9px;
+  color:#fff;
+  background:rgba(229,62,62,0.7);
+  padding:2px 6px;
+  border-radius:3px;
+}
+.live-dot::before {
+  content:'';
+  width:5px; height:5px;
+  border-radius:50%;
+  background:#fff;
+  animation:blink 1s step-end infinite;
+}
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+/* ── ZONE CARDS ────────────────────────────────────────────────────── */
+.zone-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.zone-card {
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:14px;
+}
+.zone-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:12px;
+}
+.zone-id {
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--accent);
+  background:rgba(245,166,35,0.1);
+  padding:2px 8px;
+  border-radius:4px;
+}
+.zone-name {
+  font-family:var(--cond);
+  font-size:15px;
+  font-weight:700;
+  color:var(--text);
+  margin-bottom:4px;
+}
+.zone-desc { font-size:11px; color:var(--text3); margin-bottom:10px; }
+.zone-ppe-tags { margin-bottom:10px; }
+.zone-stats {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  padding-top:10px;
+  border-top:1px solid var(--border);
+}
+.zone-stat { text-align:center; }
+.zone-stat-val {
+  font-family:var(--cond);
+  font-size:22px;
+  font-weight:900;
+}
+.zone-stat-lbl { font-family:var(--mono); font-size:9px; color:var(--text3); }
+
+/* ── PROGRESS BAR ───────────────────────────────────────────────────── */
+.progress-bar {
+  height:6px;
+  background:var(--surface3);
+  border-radius:3px;
+  overflow:hidden;
+  margin-top:6px;
+}
+.progress-fill {
+  height:100%;
+  border-radius:3px;
+  transition:width 0.5s ease;
+}
+
+/* ── WORKER PROFILE ─────────────────────────────────────────────────── */
+.worker-list { max-height:420px; overflow-y:auto; }
+.worker-row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:10px 14px;
+  border-bottom:1px solid var(--border);
+  cursor:pointer;
+  transition:background 0.1s;
+}
+.worker-row:hover { background:rgba(255,255,255,0.02); }
+.worker-avatar {
+  width:36px; height:36px;
+  border-radius:50%;
+  background:var(--surface3);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:var(--cond);
+  font-weight:700;
+  font-size:14px;
+  flex-shrink:0;
+  border:2px solid var(--border2);
+}
+.worker-info { flex:1; min-width:0; }
+.worker-name { font-size:13px; font-weight:600; color:var(--text); }
+.worker-meta { font-family:var(--mono); font-size:10px; color:var(--text3); }
+
+/* ── UPLOAD ZONE ────────────────────────────────────────────────────── */
+.upload-zone {
+  border:2px dashed var(--border2);
+  border-radius:8px;
+  padding:30px;
+  text-align:center;
+  cursor:pointer;
+  transition:all 0.2s;
+  color:var(--text3);
+}
+.upload-zone:hover { border-color:var(--accent); color:var(--accent); }
+.upload-zone.drag-over { border-color:var(--accent); background:rgba(245,166,35,0.05); }
+
+/* ── FORM ──────────────────────────────────────────────────────────── */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.form-group { display:flex; flex-direction:column; gap:5px; }
+.form-group.full { grid-column:1/-1; }
+.form-label { font-family:var(--mono); font-size:10px; color:var(--text3); letter-spacing:1px; text-transform:uppercase; }
+.form-input {
+  padding:8px 10px;
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:6px;
+  color:var(--text);
+  font-size:13px;
+  font-family:var(--sans);
+  outline:none;
+  transition:border-color 0.15s;
+}
+.form-input:focus { border-color:var(--accent); }
+.form-select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23718096' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; padding-right:28px; }
+
+/* ── CHART CONTAINER ─────────────────────────────────────────────────── */
+.chart-wrap { position:relative; height:180px; }
+
+/* ── MODAL ──────────────────────────────────────────────────────────── */
+.modal-backdrop {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.7);
+  z-index:1000;
+  align-items:center;
+  justify-content:center;
+}
+.modal-backdrop.open { display:flex; }
+.modal {
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:12px;
+  width:500px;
+  max-width:90vw;
+  max-height:85vh;
+  overflow-y:auto;
+}
+.modal-header {
+  padding:16px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.modal-title { font-family:var(--cond); font-size:18px; font-weight:700; text-transform:uppercase; }
+.modal-close {
+  width:28px; height:28px;
+  border:none;
+  background:var(--surface2);
+  border-radius:6px;
+  color:var(--text2);
+  cursor:pointer;
+  font-size:16px;
+}
+.modal-body { padding:20px; }
+.modal-footer { padding:16px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; }
+
+/* ── TOAST ──────────────────────────────────────────────────────────── */
+.toast-container {
+  position:fixed;
+  bottom:20px; right:20px;
+  z-index:9000;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.toast {
+  min-width:280px;
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:8px;
+  padding:12px 16px;
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  animation:toastIn 0.3s ease;
+  font-size:12px;
+}
+@keyframes toastIn {
+  from { transform:translateX(20px); opacity:0; }
+  to   { transform:translateX(0);    opacity:1; }
+}
+.toast.removing { animation:toastOut 0.3s ease forwards; }
+@keyframes toastOut {
+  to { transform:translateX(20px); opacity:0; max-height:0; padding:0; margin:0; }
+}
+.toast-icon { font-size:18px; flex-shrink:0; }
+.toast-body { flex:1; }
+.toast-title { font-weight:600; color:var(--text); margin-bottom:2px; }
+.toast-msg   { color:var(--text2); line-height:1.3; }
+.toast.danger  { border-left:3px solid var(--danger); }
+.toast.warning { border-left:3px solid var(--warning); }
+.toast.success { border-left:3px solid var(--success); }
+.toast.info    { border-left:3px solid var(--info); }
+
+/* ── DETECTION PANEL ─────────────────────────────────────────────────── */
+.detect-canvas-wrap {
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  overflow:hidden;
+  min-height:320px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+}
+.detect-canvas-wrap img {
+  width:100%; height:100%; object-fit:contain; max-height:360px;
+}
+.detect-placeholder {
+  text-align:center;
+  color:var(--text3);
+  padding:40px;
+}
+.detect-results { margin-top:14px; }
+.detect-person {
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px;
+  margin-bottom:8px;
+}
+.detect-person-header {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:8px;
+}
+
+/* ── SCROLLBAR ──────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+/* ── SEPARATOR ──────────────────────────────────────────────────────── */
+.section-label {
+  font-family:var(--mono);
+  font-size:9px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:var(--text3);
+  margin-bottom:10px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.section-label::after {
+  content:'';
+  flex:1;
+  height:1px;
+  background:var(--border);
+}
+
+/* ── PIPELINE DIAGRAM ─────────────────────────────────────────────────── */
+.pipeline {
+  display:flex;
+  align-items:center;
+  gap:0;
+  overflow-x:auto;
+  padding:14px 0;
+}
+.pipe-step {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  flex-shrink:0;
+}
+.pipe-box {
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:8px;
+  padding:10px 14px;
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--text2);
+  text-align:center;
+  min-width:100px;
+  transition:all 0.2s;
+}
+.pipe-box.active { border-color:var(--accent); color:var(--accent); background:rgba(245,166,35,0.07); }
+.pipe-arrow {
+  color:var(--text3);
+  font-size:16px;
+  padding:0 4px;
+  flex-shrink:0;
+}
+.pipe-icon { font-size:20px; margin-bottom:4px; }
+
+/* ── RESPONSIVE (scrollable layout) ─────────────────────────────────── */
+@media (max-width:1200px) {
+  .kpi-grid { grid-template-columns:repeat(2,1fr); }
+  .grid-65-35 { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ── SIDEBAR ──────────────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <div class="logo-icon">🦺</div>
+        <div class="logo-text">SafeWatch</div>
+      </div>
+      <div class="logo-sub">PPE COMPLIANCE SYSTEM</div>
+    </div>
+
+    <div class="sidebar-status">
+      <div class="status-dot" id="conn-dot"></div>
+      <span id="conn-label">Connecting...</span>
+    </div>
+
+    <div class="nav-section">Monitoring</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="nav-icon">⚡</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('cameras')">
+      <span class="nav-icon">📷</span> Live Cameras
+    </div>
+    <div class="nav-item" onclick="showPage('detection')">
+      <span class="nav-icon">🔍</span> PPE Detection
+    </div>
+
+    <div class="nav-section">Management</div>
+    <div class="nav-item" onclick="showPage('attendance')">
+      <span class="nav-icon">📋</span> Attendance
+    </div>
+    <div class="nav-item" onclick="showPage('workers')">
+      <span class="nav-icon">👷</span> Workers
+    </div>
+    <div class="nav-item" onclick="window.open('/setup','_blank')">
+      <span class="nav-icon">👥</span> Manage People
+    </div>
+    <div class="nav-item" onclick="showPage('zones')">
+      <span class="nav-icon">🗺️</span> Zones
+    </div>
+
+    <div class="nav-section">Reports</div>
+    <div class="nav-item" onclick="showPage('alerts')">
+      <span class="nav-icon">🚨</span> Alerts
+      <span class="nav-badge" id="alert-badge" style="display:none">0</span>
+    </div>
+    <div class="nav-item" onclick="showPage('analytics')">
+      <span class="nav-icon">📊</span> Analytics
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="time-display" id="clock">--:--:--</div>
+      <div id="date-display" style="font-size:10px;color:var(--text3)">Loading...</div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ─────────────────────────────────────────────────────────── -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">⚡ <span>Live</span> Dashboard</div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" onclick="refreshAll()">↻ Refresh</button>
+        <button class="btn btn-primary btn-sm" onclick="openModal('worker-modal')">+ Add Worker</button>
+        <button class="btn btn-danger btn-sm" onclick="simulateViolation()">⚡ Simulate Alert</button>
+        <div style="width:1px;height:20px;background:var(--border2);margin:0 4px"></div>
+        <span id="admin-name-label" style="font-family:var(--mono);font-size:10px;color:var(--text3)">Admin</span>
+        <button class="btn btn-ghost btn-sm" onclick="doLogout()" title="Logout" style="padding:5px 10px">🚪 Logout</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── PAGE: DASHBOARD ──────────────────────────────────────────── -->
+      <div class="page active" id="page-dashboard">
+        <div class="kpi-grid">
+          <div class="kpi-card present">
+            <div class="kpi-label">Present</div>
+            <div class="kpi-value" id="kpi-present">–</div>
+            <div class="kpi-sub">Workers on floor</div>
+            <div class="kpi-icon">✅</div>
+          </div>
+          <div class="kpi-card absent">
+            <div class="kpi-label">Absent</div>
+            <div class="kpi-value" id="kpi-absent">–</div>
+            <div class="kpi-sub">Not detected today</div>
+            <div class="kpi-icon">❌</div>
+          </div>
+          <div class="kpi-card frozen">
+            <div class="kpi-label">Frozen</div>
+            <div class="kpi-value" id="kpi-frozen">–</div>
+            <div class="kpi-sub">PPE violations detected</div>
+            <div class="kpi-icon">🔒</div>
+          </div>
+          <div class="kpi-card rate">
+            <div class="kpi-label">Compliance Rate</div>
+            <div class="kpi-value" id="kpi-rate">–%</div>
+            <div class="kpi-sub">PPE compliance today</div>
+            <div class="kpi-icon">📊</div>
+          </div>
+        </div>
+
+        <!-- Pipeline Architecture -->
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-header">
+            <div class="card-title">⚙️ System Pipeline</div>
+            <span style="font-family:var(--mono);font-size:10px;color:var(--success)">● OPERATIONAL</span>
+          </div>
+          <div class="card-body" style="padding:10px 14px">
+            <div class="pipeline" id="pipeline-display">
+              <div class="pipe-step">
+                <div class="pipe-box active"><div class="pipe-icon">📷</div>Camera Capture</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step">
+                <div class="pipe-box active"><div class="pipe-icon">🖼️</div>OpenCV Frame</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step">
+                <div class="pipe-box active"><div class="pipe-icon">🤖</div>YOLOv8 PPE</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step">
+                <div class="pipe-box active"><div class="pipe-icon">👤</div>DeepFace ID</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step">
+                <div class="pipe-box active"><div class="pipe-icon">⚖️</div>Compliance</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step">
+                <div class="pipe-box active"><div class="pipe-icon">📋</div>Attendance</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step">
+                <div class="pipe-box active"><div class="pipe-icon">🗄️</div>SQLite DB</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step">
+                <div class="pipe-box active"><div class="pipe-icon">🖥️</div>Dashboard</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-65-35">
+          <!-- Attendance Table -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><div class="dot" style="background:var(--accent)"></div> Today's Attendance</div>
+              <button class="btn btn-ghost btn-sm" onclick="loadAttendance()">↻</button>
+            </div>
+            <div style="overflow-x:auto">
+              <table class="att-table" id="att-table">
+                <thead>
+                  <tr>
+                    <th>Worker</th>
+                    <th>Zone</th>
+                    <th>Status</th>
+                    <th>Check In</th>
+                    <th>PPE Status</th>
+                    <th>Violations</th>
+                  </tr>
+                </thead>
+                <tbody id="att-tbody">
+                  <tr><td colspan="6" style="text-align:center;color:var(--text3);padding:20px">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Live Alerts -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><div class="dot" style="background:var(--danger)"></div> Live Alerts</div>
+              <span class="nav-badge" id="alert-count-badge">0</span>
+            </div>
+            <div class="alert-feed" id="alert-feed">
+              <div style="padding:20px;text-align:center;color:var(--text3)">No alerts</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zone Summary -->
+        <div class="section-label">Zone Summary</div>
+        <div class="zone-grid" id="zone-grid">
+          <div style="color:var(--text3);padding:20px">Loading zones...</div>
+        </div>
+      </div>
+
+      <!-- ── PAGE: CAMERAS ────────────────────────────────────────────── -->
+      <div class="page" id="page-cameras">
+        <div class="section-label">Live Camera Feeds</div>
+        <div style="margin-bottom:14px;display:flex;gap:8px">
+          <button class="btn btn-success btn-sm" onclick="startAllStreams()">▶ Start All Streams</button>
+          <button class="btn btn-ghost btn-sm" onclick="stopAllStreams()">⏹ Stop All</button>
+        </div>
+        <div class="camera-grid" id="camera-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- ── PAGE: DETECTION ──────────────────────────────────────────── -->
+      <div class="page" id="page-detection">
+        <div class="grid-65-35">
+          <div>
+            <div class="card" style="margin-bottom:14px">
+              <div class="card-header">
+                <div class="card-title">🔍 PPE Detection Test</div>
+                <div style="font-family:var(--mono);font-size:10px;color:var(--text3)">
+                  Upload image or use webcam
+                </div>
+              </div>
+              <div class="card-body">
+                <div style="margin-bottom:12px;display:flex;gap:8px">
+                  <select class="form-input form-select" id="detect-zone" style="width:140px">
+                    <option value="Z001">Zone Z001</option>
+                    <option value="Z002">Zone Z002</option>
+                    <option value="Z003">Zone Z003</option>
+                    <option value="Z004">Zone Z004</option>
+                  </select>
+                  <button class="btn btn-primary" onclick="triggerUpload()">📁 Upload Image</button>
+                  <button class="btn btn-ghost" onclick="startWebcam()">📷 Webcam</button>
+                </div>
+                <input type="file" id="img-upload" accept="image/*" style="display:none" onchange="handleImageUpload(event)"/>
+                <div class="detect-canvas-wrap" id="detect-canvas-wrap">
+                  <div class="detect-placeholder">
+                    <div style="font-size:40px;margin-bottom:8px">🔍</div>
+                    <div>Upload an image to run PPE detection</div>
+                    <div style="font-size:11px;margin-top:4px">Supports: JPG, PNG</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">📋 Detection Results</div>
+              </div>
+              <div class="card-body">
+                <div class="detect-results" id="detect-results">
+                  <div style="color:var(--text3)">Run detection to see results</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card" style="margin-bottom:14px">
+              <div class="card-header">
+                <div class="card-title">🏭 Required PPE by Zone</div>
+              </div>
+              <div class="card-body" id="zone-ppe-list" style="display:flex;flex-direction:column;gap:10px">
+                Loading...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PAGE: ATTENDANCE ─────────────────────────────────────────── -->
+      <div class="page" id="page-attendance">
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="kpi-card present">
+            <div class="kpi-label">Present Today</div>
+            <div class="kpi-value" id="att-present">–</div>
+            <div class="kpi-icon">✅</div>
+          </div>
+          <div class="kpi-card frozen">
+            <div class="kpi-label">Frozen (Violation)</div>
+            <div class="kpi-value" id="att-frozen">–</div>
+            <div class="kpi-icon">🔒</div>
+          </div>
+          <div class="kpi-card absent">
+            <div class="kpi-label">Absent</div>
+            <div class="kpi-value" id="att-absent">–</div>
+            <div class="kpi-icon">❌</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 Full Attendance Log</div>
+            <div style="display:flex;gap:8px">
+              <input class="form-input" placeholder="Search worker..." id="att-search" oninput="filterAttendance()" style="width:160px;padding:4px 8px"/>
+              <select class="form-input form-select" id="att-filter" onchange="filterAttendance()" style="width:120px;padding:4px 8px">
+                <option value="">All Status</option>
+                <option value="present">Present</option>
+                <option value="absent">Absent</option>
+                <option value="frozen">Frozen</option>
+              </select>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="att-table">
+              <thead>
+                <tr>
+                  <th>Worker ID</th><th>Name</th><th>Dept</th>
+                  <th>Home Zone</th><th>Detected In</th>
+                  <th>Status</th><th>Check In</th><th>Check Out</th>
+                  <th>Hours</th><th>PPE</th><th>Missing PPE</th><th>Reason</th>
+                </tr>
+              </thead>
+              <tbody id="att-full-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PAGE: WORKERS ────────────────────────────────────────────── -->
+      <div class="page" id="page-workers">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">👷 Worker Registry</div>
+              <button class="btn btn-primary btn-sm" onclick="openModal('worker-modal')">+ Add</button>
+            </div>
+            <div class="worker-list" id="worker-list"></div>
+          </div>
+          <div class="card" id="worker-detail-card">
+            <div class="card-header">
+              <div class="card-title">👤 Worker Details</div>
+            </div>
+            <div class="card-body" id="worker-detail-body">
+              <div style="color:var(--text3);text-align:center;padding:40px">
+                Select a worker to view details
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PAGE: ZONES ──────────────────────────────────────────────── -->
+      <div class="page" id="page-zones">
+        <div class="section-label" style="margin-bottom:10px">Zone Configuration</div>
+        <div class="zone-grid" id="zones-full-grid"></div>
+      </div>
+
+      <!-- ── PAGE: ALERTS ─────────────────────────────────────────────── -->
+      <div class="page" id="page-alerts">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🚨 Alert Log</div>
+            <div style="display:flex;gap:8px">
+              <select class="form-input form-select" id="alert-sev-filter" onchange="filterAlerts()" style="width:130px;padding:4px 8px">
+                <option value="">All Severity</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+              </select>
+              <button class="btn btn-ghost btn-sm" onclick="loadAlerts()">↻ Refresh</button>
+            </div>
+          </div>
+          <div id="alert-list" style="max-height:600px;overflow-y:auto"></div>
+        </div>
+      </div>
+
+      <!-- ── PAGE: ANALYTICS ──────────────────────────────────────────── -->
+      <div class="page" id="page-analytics">
+        <div class="grid-2" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📊 PPE Violations by Type</div>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap"><canvas id="chart-violations"></canvas></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📈 Zone Attendance Overview</div>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap"><canvas id="chart-zones"></canvas></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📉 Daily Compliance Rate</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap" style="height:140px"><canvas id="chart-daily"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ── ADD WORKER MODAL ──────────────────────────────────────────────────── -->
+<div class="modal-backdrop" id="worker-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add New Worker</div>
+      <button class="modal-close" onclick="closeModal('worker-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Worker ID</label>
+          <input class="form-input" id="new-worker-id" placeholder="W009"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input class="form-input" id="new-worker-name" placeholder="e.g. Rajan Kumar"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Department</label>
+          <input class="form-input" id="new-worker-dept" placeholder="Welding"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Zone</label>
+          <select class="form-input form-select" id="new-worker-zone">
+            <option value="">Loading zones...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Supervisor ID</label>
+          <select class="form-input form-select" id="new-worker-sup">
+            <option value="">Loading supervisors...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" id="new-worker-email" placeholder="worker@factory.com"/>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('worker-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addWorker()">Add Worker</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── FACE ENROLLMENT MODAL ─────────────────────────────────────────────── -->
+<div class="modal-backdrop" id="face-modal">
+  <div class="modal" style="width:540px">
+    <div class="modal-header">
+      <div class="modal-title">📷 Face Enrollment</div>
+      <button class="modal-close" onclick="closeFaceModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Worker info -->
+      <div id="face-worker-info" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:12px">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-family:var(--cond);font-weight:700;border:2px solid var(--accent)" id="face-avatar"></div>
+        <div>
+          <div style="font-weight:600" id="face-worker-name"></div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--accent)" id="face-worker-id"></div>
+        </div>
+        <div id="face-status" style="margin-left:auto;font-family:var(--mono);font-size:10px"></div>
+      </div>
+
+      <!-- Steps -->
+      <div style="display:flex;gap:6px;margin-bottom:14px">
+        <div class="face-step active" id="step-1" style="flex:1;text-align:center;padding:6px;border-radius:6px;background:rgba(245,166,35,0.12);border:1px solid rgba(245,166,35,0.3);font-family:var(--mono);font-size:10px;color:var(--accent)">1. Open Camera</div>
+        <div class="face-step" id="step-2" style="flex:1;text-align:center;padding:6px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);font-family:var(--mono);font-size:10px;color:var(--text3)">2. Capture Photo</div>
+        <div class="face-step" id="step-3" style="flex:1;text-align:center;padding:6px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);font-family:var(--mono);font-size:10px;color:var(--text3)">3. Register</div>
+      </div>
+
+      <!-- Camera view -->
+      <div style="position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center" id="face-cam-wrap">
+        <div id="face-cam-idle" style="text-align:center;color:var(--text3)">
+          <div style="font-size:40px;margin-bottom:8px">📷</div>
+          <div style="font-family:var(--mono);font-size:11px">Press "Open Camera" to begin</div>
+        </div>
+        <video id="face-video" autoplay playsinline style="display:none;width:100%;height:100%;object-fit:cover"></video>
+        <canvas id="face-canvas" style="display:none;width:100%;height:100%;object-fit:cover"></canvas>
+        <!-- Face guide oval -->
+        <div id="face-guide" style="display:none;position:absolute;inset:0;pointer-events:none">
+          <svg width="100%" height="100%" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet">
+            <ellipse cx="200" cy="150" rx="90" ry="110" fill="none" stroke="rgba(245,166,35,0.6)" stroke-width="2" stroke-dasharray="8 4"/>
+          </svg>
+          <div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.7);white-space:nowrap">Align face inside the oval · Look straight at camera</div>
+        </div>
+        <!-- Captured tick -->
+        <div id="face-captured-ok" style="display:none;position:absolute;inset:0;background:rgba(56,161,105,0.3);display:none;align-items:center;justify-content:center;font-size:60px">✓</div>
+      </div>
+    </div>
+    <div class="modal-footer" style="gap:8px">
+      <button class="btn btn-ghost" onclick="closeFaceModal()">Cancel</button>
+      <button class="btn btn-ghost" id="face-btn-open"    onclick="openFaceCamera()">📷 Open Camera</button>
+      <button class="btn btn-primary" id="face-btn-capture" onclick="captureFace()" style="display:none">📸 Capture</button>
+      <button class="btn btn-ghost" id="face-btn-retake"  onclick="retakeFace()" style="display:none">↩ Retake</button>
+      <button class="btn btn-success" id="face-btn-save"  onclick="saveFace()" style="display:none">✓ Register Face</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST CONTAINER ───────────────────────────────────────────────────── -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ── CONSTANTS ───────────────────────────────────────────────────────────────
+const SERVER = window.location.protocol + '//' + window.location.hostname + ':5000';
+const API = SERVER + '/api';
+let socket, alertsData = [], attendanceData = [], workersData = [], zonesData = [];
+let violationsChart, zonesChart, dailyChart;
+let alertCount = 0;
+
+// ── INIT ────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  checkSession();
+  startClock();
+  initSocket();
+  refreshAll();
+  setInterval(refreshAll, 30000);
+});
+
+// ── SESSION CHECK + LOGOUT ───────────────────────────────────────────────────
+async function checkSession() {
+  try {
+    const d = await fetch('/api/auth/status', { credentials:'include' }).then(r=>r.json());
+    if (!d.logged_in) {
+      window.location.href = '/login.html';
+      return;
+    }
+    if (d.admin_name) {
+      const el = document.getElementById('admin-name-label');
+      if (el) el.textContent = d.admin_name;
+    }
+  } catch(e) {}
+}
+
+async function doLogout() {
+  if (!confirm('Logout from SafeWatch?')) return;
+  try {
+    await fetch('/api/auth/logout', { method:'POST', credentials:'include' });
+  } catch(e) {}
+  window.location.href = '/login.html';
+}
+
+function startClock() {
+  const update = () => {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      now.toLocaleTimeString('en-IN', { hour12: false });
+    document.getElementById('date-display').textContent =
+      now.toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short' });
+  };
+  update();
+  setInterval(update, 1000);
+}
+
+// ── WEBSOCKET ───────────────────────────────────────────────────────────────
+function initSocket() {
+  try {
+    socket = io(SERVER, { transports: ['websocket','polling'] });
+
+    socket.on('connect', () => {
+      document.getElementById('conn-dot').style.background = 'var(--success)';
+      document.getElementById('conn-label').textContent = 'Live Connected';
+    });
+
+    socket.on('disconnect', () => {
+      document.getElementById('conn-dot').style.background = 'var(--danger)';
+      document.getElementById('conn-label').textContent = 'Disconnected';
+    });
+
+    socket.on('ppe_violation', (data) => {
+      injectAlert(data);
+      showToast('🚨 PPE Violation', data.message, 'danger');
+      updateAlertBadge(++alertCount);
+      loadSummary();
+    });
+
+    socket.on('attendance_update', () => {
+      loadAttendance();
+      loadSummary();
+      updateZoneSummary();   // refresh zone stats in real-time
+    });
+
+    // Camera frame updates — hide placeholder, show annotated feed + stats
+    ['Z001','Z002','Z003','Z004'].forEach(zoneId => {
+      socket.on(`frame_${zoneId}`, (data) => {
+        const img = document.getElementById(`cam-${zoneId}`);
+        if (!img) return;
+        // Show image, hide placeholder
+        img.src = data.image;
+        img.style.display = 'block';
+        const ph = document.getElementById(`placeholder-${zoneId}`);
+        if (ph) ph.style.display = 'none';
+        const liveEl = document.getElementById(`live-${zoneId}`);
+        if (liveEl) liveEl.style.display = 'flex';
+        // Update stats overlay
+        const violations = data.violations || 0;
+        const statsEl = document.getElementById(`cam-stats-${zoneId}`);
+        if (statsEl) {
+          statsEl.innerHTML = violations > 0
+            ? `<span style="background:rgba(229,62,62,0.8);color:#fff;padding:2px 7px;border-radius:3px;font-family:var(--mono);font-size:9px">⚠ ${violations} VIOLATION${violations>1?'S':''}</span>`
+            : `<span style="background:rgba(56,161,105,0.8);color:#fff;padding:2px 7px;border-radius:3px;font-family:var(--mono);font-size:9px">✓ COMPLIANT</span>`;
+        }
+      });
+    });
+
+  } catch(e) {
+    document.getElementById('conn-dot').style.background = 'var(--warning)';
+    document.getElementById('conn-label').textContent = 'Offline (demo)';
+    loadDemoData();
+  }
+}
+
+// ── NAVIGATION ───────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+  const titles = {
+    dashboard: '⚡ <span>Live</span> Dashboard',
+    cameras:   '📷 <span>Live</span> Cameras',
+    detection: '🔍 PPE <span>Detection</span>',
+    attendance:'📋 <span>Attendance</span> Log',
+    workers:   '👷 <span>Worker</span> Registry',
+    zones:     '🗺️ <span>Zone</span> Configuration',
+    alerts:    '🚨 <span>Alert</span> Center',
+    analytics: '📊 <span>Analytics</span>',
+  };
+  document.getElementById('page-title').innerHTML = titles[name] || name;
+
+  if (name === 'attendance')  loadAttendanceFull();
+  if (name === 'workers')     loadWorkers();
+  if (name === 'zones')       loadZonesFull();
+  if (name === 'alerts')      loadAlerts();
+  if (name === 'analytics')   loadAnalytics();
+  if (name === 'cameras')     initCameras();
+  if (name === 'detection')   loadZonePPEList();
+}
+
+// ── REFRESH ──────────────────────────────────────────────────────────────────
+async function refreshAll() {
+  await Promise.all([loadSummary(), loadAttendance(), loadAlerts(), loadZones()]);
+}
+
+// ── API HELPERS ───────────────────────────────────────────────────────────────
+async function apiFetch(path, options={}) {
+  const res = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  return res.json();
+}
+
+// ── SUMMARY KPIs ──────────────────────────────────────────────────────────────
+async function loadSummary() {
+  try {
+    const d = await apiFetch('/attendance/summary');
+    document.getElementById('kpi-present').textContent = d.present ?? '–';
+    document.getElementById('kpi-absent').textContent  = d.absent  ?? '–';
+    document.getElementById('kpi-frozen').textContent  = d.frozen  ?? '–';
+    document.getElementById('kpi-rate').textContent    = (d.compliance_rate ?? '–') + '%';
+    document.getElementById('att-present').textContent = d.present ?? '–';
+    document.getElementById('att-frozen').textContent  = d.frozen  ?? '–';
+    document.getElementById('att-absent').textContent  = d.absent  ?? '–';
+    updateZoneSummary();
+  } catch(e) { loadDemoSummary(); }
+}
+
+// ── ATTENDANCE TABLE (dashboard) ──────────────────────────────────────────────
+async function loadAttendance() {
+  try {
+    attendanceData = await apiFetch('/attendance/today');
+    renderAttendanceTable(attendanceData, 'att-tbody', 6);
+  } catch(e) { renderDemoAttendance(); }
+}
+
+function renderAttendanceTable(data, tbodyId, maxRows) {
+  const tbody = document.getElementById(tbodyId);
+  const rows  = maxRows ? data.slice(0, maxRows) : data;
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--text3);padding:20px">No records for today</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const violations = (() => { try { return JSON.parse(r.violations || '[]'); } catch { return []; } })();
+    const statusBadge = {
+      present: `<span class="badge badge-present">✓ Present</span>`,
+      absent:  `<span class="badge badge-absent">✗ Absent</span>`,
+      frozen:  `<span class="badge badge-frozen">🔒 Frozen</span>`,
+    }[r.status] || `<span class="badge">${r.status}</span>`;
+
+    const ppeTags = violations.length
+      ? violations.map(v => `<span class="ppe-tag ppe-missing">✗ ${v}</span>`).join('')
+      : `<span class="ppe-tag ppe-ok">✓ All OK</span>`;
+
+    const checkIn = r.check_in ? new Date(r.check_in).toLocaleTimeString('en-IN',{hour12:false,hour:'2-digit',minute:'2-digit'}) : '–';
+
+    return `<tr>
+      <td><strong>${r.worker_id || '–'}</strong></td>
+      <td>${r.name || r.worker_id}</td>
+      <td style="color:var(--text2)">${r.department || '–'}</td>
+      <td><span class="zone-id">${r.zone_id}</span></td>
+      <td>${statusBadge}</td>
+      <td style="font-family:var(--mono);font-size:11px">${checkIn}</td>
+      <td>${ppeTags}</td>
+      ${tbodyId === 'att-full-tbody' ? `
+        <td style="font-family:var(--mono);font-size:11px">${r.check_out ? new Date(r.check_out).toLocaleTimeString('en-IN',{hour12:false,hour:'2-digit',minute:'2-digit'}) : '–'}</td>
+        <td style="font-family:var(--mono)">${r.total_hours ? r.total_hours.toFixed(1) + 'h' : '–'}</td>
+        <td>${r.ppe_compliant ? '<span style="color:var(--success)">✓</span>' : '<span style="color:var(--danger)">✗</span>'}</td>
+      ` : ''}
+    </tr>`;
+  }).join('');
+}
+
+async function loadAttendanceFull() {
+  try {
+    attendanceData = await apiFetch('/attendance/today');
+    renderAttendanceTableFull(attendanceData);
+  } catch(e) {}
+}
+
+function renderAttendanceTableFull(data) {
+  const tbody = document.getElementById('att-full-tbody');
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--text3);padding:20px">No records</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(r => {
+    const violations = (() => { try { return JSON.parse(r.violations || '[]'); } catch { return []; } })();
+    const s = r.status || 'absent';
+    const badge = {
+      present: `<span class="badge badge-present">✓ Present</span>`,
+      absent:  `<span class="badge badge-absent">✗ Absent</span>`,
+      frozen:  `<span class="badge badge-frozen">🔒 Frozen</span>`,
+    }[s] || `<span class="badge">${s}</span>`;
+    const fmtTime = t => t ? new Date(t).toLocaleTimeString('en-IN',{hour12:false,hour:'2-digit',minute:'2-digit'}) : '–';
+    const missViol = violations.length
+      ? violations.map(v=>`<span class="ppe-tag ppe-missing">✗ ${v}</span>`).join('')
+      : (s === 'absent' ? '–' : '<span class="ppe-tag ppe-ok">✓ All OK</span>');
+    const assignedZone = r.assigned_zone || r.zone || '–';
+    const detectedZone = r.zone_id || '–';
+    const zoneMismatch = assignedZone !== detectedZone && detectedZone !== '–';
+    return `<tr>
+      <td style="font-family:var(--mono);color:var(--accent)">${r.worker_id}</td>
+      <td><strong>${r.name || '–'}</strong></td>
+      <td style="color:var(--text2)">${r.department||'–'}</td>
+      <td><span class="zone-id">${assignedZone}</span></td>
+      <td><span class="zone-id" style="${zoneMismatch?'border-color:var(--warning);color:var(--warning)':''}">${detectedZone}</span></td>
+      <td>${badge}</td>
+      <td style="font-family:var(--mono);font-size:11px">${fmtTime(r.check_in)}</td>
+      <td style="font-family:var(--mono);font-size:11px">${fmtTime(r.check_out)}</td>
+      <td style="font-family:var(--mono)">${r.total_hours ? (+r.total_hours).toFixed(1)+'h' : '–'}</td>
+      <td>${r.ppe_compliant ? '<span style="color:var(--success)">✓</span>' : (s==='absent'?'–':'<span style="color:var(--danger)">✗</span>')}</td>
+      <td>${missViol}</td>
+      <td style="font-size:11px;color:var(--text3)">${r.frozen_reason || '–'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterAttendance() {
+  const search = document.getElementById('att-search').value.toLowerCase();
+  const filter = document.getElementById('att-filter').value;
+  const filtered = attendanceData.filter(r =>
+    (r.name||'').toLowerCase().includes(search) ||
+    (r.worker_id||'').toLowerCase().includes(search)
+  ).filter(r => !filter || r.status === filter);
+  renderAttendanceTableFull(filtered);
+}
+
+// ── ALERTS ────────────────────────────────────────────────────────────────────
+async function loadAlerts() {
+  try {
+    alertsData = await apiFetch('/alerts?limit=100');
+    renderAlertFeed(alertsData.slice(0, 5));
+    renderAlertList(alertsData);
+    const unread = alertsData.filter(a => !a.is_resolved).length;
+    updateAlertBadge(unread);
+  } catch(e) {}
+}
+
+function renderAlertFeed(alerts) {
+  const feed = document.getElementById('alert-feed');
+  if (!alerts.length) {
+    feed.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text3)">No alerts</div>';
+    return;
+  }
+  feed.innerHTML = alerts.map(a => alertHTML(a)).join('');
+}
+
+function renderAlertList(alerts) {
+  const list = document.getElementById('alert-list');
+  if (!list) return;
+  if (!alerts.length) {
+    list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text3)">No alerts</div>';
+    return;
+  }
+  list.innerHTML = alerts.map(a => `
+    <div class="alert-item ${a.severity||''}">
+      <div class="alert-icon">${{critical:'🔴',high:'🟠',medium:'🟡',low:'🟢'}[a.severity]||'⚠️'}</div>
+      <div class="alert-body">
+        <div class="alert-msg">${a.message}</div>
+        <div class="alert-meta">
+          <span><span class="alert-sev sev-${a.severity}">${a.severity?.toUpperCase()}</span></span>
+          <span>${a.zone_id}</span>
+          <span>${a.worker_name || a.worker_id || 'Unknown'}</span>
+          <span>${new Date(a.timestamp).toLocaleString('en-IN',{hour12:false,hour:'2-digit',minute:'2-digit'})}</span>
+          ${!a.is_resolved ? `<button class="btn btn-ghost btn-sm" onclick="resolveAlert(${a.id})">✓ Resolve</button>` : '<span style="color:var(--success)">✓ Resolved</span>'}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function alertHTML(a) {
+  return `<div class="alert-item ${a.severity||''}">
+    <div class="alert-icon">${{critical:'🔴',high:'🟠',medium:'🟡',low:'🟢'}[a.severity]||'⚠️'}</div>
+    <div class="alert-body">
+      <div class="alert-msg">${a.message}</div>
+      <div class="alert-meta">
+        <span class="alert-sev sev-${a.severity}">${(a.severity||'').toUpperCase()}</span>
+        <span>${a.zone_id}</span>
+        <span>${new Date(a.timestamp).toLocaleTimeString('en-IN',{hour12:false})}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function injectAlert(data) {
+  const feed = document.getElementById('alert-feed');
+  const existing = feed.querySelector('div[style]');
+  if (existing) existing.remove();
+  const el = document.createElement('div');
+  el.innerHTML = alertHTML(data);
+  feed.prepend(el.firstChild);
+  document.getElementById('alert-count-badge').textContent = ++alertCount;
+}
+
+async function resolveAlert(id) {
+  try {
+    await apiFetch(`/alerts/${id}/resolve`, { method: 'POST' });
+    showToast('✓ Alert Resolved', 'Alert marked as resolved', 'success');
+    loadAlerts();
+  } catch(e) {}
+}
+
+function filterAlerts() {
+  const sev = document.getElementById('alert-sev-filter').value;
+  const filtered = sev ? alertsData.filter(a => a.severity === sev) : alertsData;
+  renderAlertList(filtered);
+}
+
+function updateAlertBadge(n) {
+  const badge = document.getElementById('alert-badge');
+  const countBadge = document.getElementById('alert-count-badge');
+  if (n > 0) { badge.style.display = 'block'; badge.textContent = n; }
+  else badge.style.display = 'none';
+  if(countBadge) countBadge.textContent = n;
+}
+
+// ── ZONES ────────────────────────────────────────────────────────────────────
+async function loadZones() {
+  try {
+    zonesData = await apiFetch('/zones');
+    renderZoneGrid(zonesData, 'zone-grid');
+    initCameras();
+  } catch(e) {}
+}
+
+async function loadZonesFull() {
+  await loadZones();
+  renderZoneGrid(zonesData, 'zones-full-grid');
+}
+
+async function updateZoneSummary() {
+  try {
+    const summary = await apiFetch('/analytics/zone-summary');
+    const grid = document.getElementById('zone-grid');
+    if (summary.length) {
+      const zoneMap = {};
+      summary.forEach(z => zoneMap[z.zone_id] = z);
+      zonesData.forEach(z => {
+        const s = zoneMap[z.zone_id] || { present:0, frozen:0, absent:0, total:0 };
+        Object.assign(z, { _present:s.present, _frozen:s.frozen, _absent:s.absent });
+      });
+      renderZoneGrid(zonesData, 'zone-grid');
+    }
+  } catch(e) {}
+}
+
+function renderZoneGrid(zones, containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = zones.map(z => {
+    const present = z._present || 0, frozen = z._frozen || 0, absent = z._absent || 0;
+    const total   = present + frozen + absent;
+    const rate    = total > 0 ? Math.round(present / total * 100) : 0;
+    const tags    = (z.required_ppe || '').split(',').map(p =>
+      `<span class="ppe-tag ppe-ok">${p.trim()}</span>`
+    ).join('');
+    return `<div class="zone-card">
+      <div class="zone-header">
+        <div class="zone-name">${z.zone_name}</div>
+        <span class="zone-id">${z.zone_id}</span>
+      </div>
+      <div class="zone-desc">${z.description || ''}</div>
+      <div class="zone-ppe-tags">${tags}</div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${rate}%;background:${rate>70?'var(--success)':rate>40?'var(--warning)':'var(--danger)'}"></div>
+      </div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:4px">${rate}% compliance</div>
+      <div class="zone-stats">
+        <div class="zone-stat">
+          <div class="zone-stat-val" style="color:var(--success)">${present}</div>
+          <div class="zone-stat-lbl">Present</div>
+        </div>
+        <div class="zone-stat">
+          <div class="zone-stat-val" style="color:var(--frozen)">${frozen}</div>
+          <div class="zone-stat-lbl">Frozen</div>
+        </div>
+        <div class="zone-stat">
+          <div class="zone-stat-val" style="color:var(--danger)">${absent}</div>
+          <div class="zone-stat-lbl">Absent</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── CAMERAS ───────────────────────────────────────────────────────────────────
+function initCameras() {
+  const grid = document.getElementById('camera-grid');
+  if (!grid) return;
+  const zones = zonesData.length ? zonesData : [
+    { zone_id:'Z001', zone_name:'Welding Bay A' },
+    { zone_id:'Z002', zone_name:'Assembly Line B' },
+    { zone_id:'Z003', zone_name:'Chemical Lab C' },
+    { zone_id:'Z004', zone_name:'Loading Dock D' },
+  ];
+  grid.innerHTML = zones.map(z => `
+    <div class="camera-cell" style="position:relative">
+      <div class="camera-placeholder" id="placeholder-${z.zone_id}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:8px">
+        <div class="cam-icon">📷</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">${z.zone_id} · ${z.zone_name}</div>
+        <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="startStream('${z.zone_id}')">▶ Start Feed</button>
+      </div>
+      <img id="cam-${z.zone_id}" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:8px"/>
+      <div class="camera-overlay">
+        <span class="camera-label">${z.zone_name}</span>
+        <div class="camera-stats" id="cam-stats-${z.zone_id}">
+          <span class="live-dot" id="live-${z.zone_id}" style="display:none">LIVE</span>
+        </div>
+      </div>
+      <button id="stop-${z.zone_id}" onclick="stopStream('${z.zone_id}')"
+        style="display:none;position:absolute;top:8px;right:8px;
+               background:rgba(229,62,62,0.85);border:none;color:#fff;
+               font-size:10px;font-family:var(--mono);padding:3px 8px;
+               border-radius:4px;cursor:pointer;z-index:10">
+        ⏹ STOP
+      </button>
+    </div>
+  `).join('');
+}
+
+async function startStream(zoneId) {
+  const ph     = document.getElementById(`placeholder-${zoneId}`);
+  const img    = document.getElementById(`cam-${zoneId}`);
+  const liveEl = document.getElementById(`live-${zoneId}`);
+
+  if (ph) ph.innerHTML = `
+    <div class="cam-icon" style="font-size:28px;opacity:0.3">📷</div>
+    <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">Opening camera...</div>`;
+
+  try {
+    const data = await apiFetch('/stream/start', {
+      method: 'POST',
+      body: JSON.stringify({ zone_id: zoneId, camera_url: '0' })
+    });
+
+    // Handle camera error from backend
+    if (socket) {
+      socket.off('stream_error_' + zoneId);
+      socket.on('stream_error_' + zoneId, (err) => {
+        showToast('Camera Error', err.error, 'danger');
+        if (ph) { ph.style.display = 'flex';
+          ph.innerHTML = `<div style="font-size:28px">❌</div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--danger);text-align:center;padding:0 10px">${err.error}</div>
+            <button class="btn btn-ghost" style="margin-top:8px;font-size:11px" onclick="startStream('${zoneId}')">↻ Retry</button>`; }
+        if (img) img.style.display = 'none';
+      });
+
+      // Register frame listener
+      socket.off('frame_' + zoneId);
+      socket.on('frame_' + zoneId, (frameData) => {
+        if (!img) return;
+        img.src = frameData.image;
+        if (ph && ph.style.display !== 'none') {
+          ph.style.display = 'none';
+          img.style.display = 'block';
+          if (liveEl) liveEl.style.display = 'flex';
+        }
+      });
+    }
+
+    showToast('📷 Camera Starting', 'Zone ' + zoneId + ' — waiting for first frame...', 'info');
+  } catch(e) {
+    showToast('Backend Offline', 'Start the backend first', 'warning');
+    if (ph) ph.innerHTML = `
+      <div class="cam-icon" style="font-size:28px;opacity:0.3">📷</div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text3)">${zoneId}</div>
+      <button class="btn btn-ghost" style="margin-top:8px;font-size:11px" onclick="startStream('${zoneId}')">▶ Start Feed</button>`;
+  }
+}
+
+function startAllStreams() { zonesData.forEach(z => startStream(z.zone_id)); }
+
+async function stopAllStreams() {
+  for (const z of zonesData) {
+    try { await apiFetch('/stream/stop', { method:'POST', body: JSON.stringify({ zone_id: z.zone_id }) }); }
+    catch(e) {}
+    const img = document.getElementById(`cam-${z.zone_id}`);
+    if(img) img.style.display = 'none';
+    const ph = document.getElementById(`placeholder-${z.zone_id}`);
+    if(ph) ph.style.display = 'flex';
+    const liveEl = document.getElementById(`live-${z.zone_id}`);
+    if(liveEl) liveEl.style.display = 'none';
+  }
+}
+
+// ── WORKERS ───────────────────────────────────────────────────────────────────
+async function loadWorkers() {
+  try {
+    workersData = await apiFetch('/workers');
+    const list = document.getElementById('worker-list');
+    list.innerHTML = workersData.map(w => {
+      const initials = w.name.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
+      const colors = ['#e53e3e','#38a169','#3182ce','#d69e2e','#805ad5','#dd6b20'];
+      const color  = colors[parseInt(w.worker_id.replace(/\D/g,'')) % colors.length];
+      return `<div class="worker-row" onclick="showWorkerDetail('${w.worker_id}')">
+        <div class="worker-avatar" style="border-color:${color};color:${color}">${initials}</div>
+        <div class="worker-info">
+          <div class="worker-name">${w.name}</div>
+          <div class="worker-meta">${w.worker_id} · ${w.department} · ${w.zone}</div>
+        </div>
+        <span class="zone-id">${w.zone}</span>
+      </div>`;
+    }).join('');
+  } catch(e) {}
+}
+
+function showWorkerDetail(workerId) {
+  const w = workersData.find(x => x.worker_id === workerId);
+  if (!w) return;
+  const body = document.getElementById('worker-detail-body');
+  const colors = ['#e53e3e','#38a169','#3182ce','#d69e2e','#805ad5','#dd6b20'];
+  const color = colors[parseInt(w.worker_id.replace(/\D/g,'')) % colors.length];
+  const fields = [
+    ['Department', w.department||'–'], ['Assigned Zone', w.zone||'–'],
+    ['Role', w.role||'worker'], ['Supervisor', w.supervisor_id||'–'],
+    ['Email', w.email||'–'], ['Phone', w.phone||'–'],
+  ];
+  body.innerHTML = `
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="width:64px;height:64px;border-radius:50%;display:inline-flex;align-items:center;
+        justify-content:center;font-family:var(--cond);font-size:24px;font-weight:700;
+        background:${color}22;color:${color};border:3px solid ${color};margin-bottom:8px">
+        ${w.name.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase()}
+      </div>
+      <div style="font-family:var(--cond);font-size:20px;font-weight:700">${w.name}</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--accent)">${w.worker_id}</div>
+      <div style="margin-top:6px">
+        <span class="badge ${w.face_encoded ? 'badge-present' : 'badge-absent'}">
+          ${w.face_encoded ? '✓ Face Enrolled' : '✗ Not Enrolled'}
+        </span>
+      </div>
+    </div>
+    ${fields.map(([k,v]) => `
+      <div style="display:flex;justify-content:space-between;padding:8px 0;
+        border-bottom:1px solid var(--border);font-size:13px">
+        <span style="color:var(--text3)">${k}</span><span>${v}</span>
+      </div>`).join('')}
+    <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <button class="btn btn-primary btn-sm" style="justify-content:center"
+          onclick="window.open('/setup','_blank')">
+          📷 ${w.face_encoded ? 'Re-enroll Face' : 'Enroll Face'}
+        </button>
+        <button class="btn btn-danger btn-sm" style="justify-content:center"
+          onclick="deleteWorker('${w.worker_id}','${w.name.replace(/'/g,"\\'")}')">
+          🗑 Delete Worker
+        </button>
+      </div>
+      <button class="btn btn-ghost btn-sm" style="justify-content:center"
+        onclick="window.open('/setup','_blank')">
+        ⚙ Setup / Face Registration / Email
+      </button>
+    </div>
+  `;
+}
+
+async function deleteWorker(workerId, name) {
+  if (!confirm('Delete ' + name + ' (' + workerId + ')? This cannot be undone.')) return;
+  try {
+    const res = await apiFetch('/workers/' + workerId, { method: 'DELETE' });
+    if (res.success) {
+      showToast('🗑 Worker Deleted', name + ' removed from system', 'success');
+      loadWorkers();
+      document.getElementById('worker-detail-body').innerHTML =
+        '<div style="color:var(--text3);text-align:center;padding:40px">Select a worker to view details</div>';
+    } else {
+      showToast('Error', res.error || 'Delete failed', 'danger');
+    }
+  } catch(e) { showToast('Error', e.message, 'danger'); }
+}
+
+async function addWorker() {
+  const data = {
+    worker_id:     document.getElementById('new-worker-id').value.trim(),
+    name:          document.getElementById('new-worker-name').value.trim(),
+    department:    document.getElementById('new-worker-dept').value.trim(),
+    zone:          document.getElementById('new-worker-zone').value,
+    supervisor_id: document.getElementById('new-worker-sup').value,
+    email:         document.getElementById('new-worker-email').value.trim(),
+  };
+  if (!data.worker_id || !data.name || !data.department) {
+    showToast('⚠️ Validation', 'Worker ID, Name, and Department are required', 'warning');
+    return;
+  }
+  try {
+    const res = await apiFetch('/workers', { method:'POST', body: JSON.stringify(data) });
+    closeModal('worker-modal');
+    const msg = res.reactivated
+      ? `${data.name} (${data.worker_id}) has been reactivated`
+      : `${data.name} has been registered successfully`;
+    showToast('✓ Worker Added', msg, 'success');
+    loadWorkers();
+  } catch(e) {
+    showToast('✗ Error', e.message, 'danger');
+  }
+}
+
+// ── DETECTION ─────────────────────────────────────────────────────────────────
+function triggerUpload() { document.getElementById('img-upload').click(); }
+
+async function handleImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const b64 = e.target.result;
+    const wrap = document.getElementById('detect-canvas-wrap');
+    wrap.innerHTML = `<img src="${b64}" style="max-height:360px;width:100%;object-fit:contain"/>`;
+
+    const zoneId = document.getElementById('detect-zone').value;
+    document.getElementById('detect-results').innerHTML =
+      '<div style="color:var(--text3)">⏳ Running detection...</div>';
+
+    try {
+      const result = await apiFetch('/detect', {
+        method: 'POST',
+        body: JSON.stringify({ image: b64, zone_id: zoneId })
+      });
+
+      renderDetectResult(result, wrap);
+
+    } catch(e) {
+      document.getElementById('detect-results').innerHTML =
+        `<div style="color:var(--warning)">⚠️ Backend offline — connect to see real results<br><small style="color:var(--text3)">${e.message}</small></div>`;
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+let _detectStream = null;
+let _detectInterval = null;
+let _webcamRunning  = false;
+
+async function startWebcam() {
+  // Check if running on HTTP + non-localhost (browser blocks camera)
+  const isSecure = location.protocol === 'https:' ||
+                   location.hostname === 'localhost' ||
+                   location.hostname === '127.0.0.1';
+
+  const wrap = document.getElementById('detect-canvas-wrap');
+
+  if (!isSecure) {
+    // On HTTP + IP: use canvas capture workaround via hidden video element
+    showToast('📷 Webcam', 'Opening camera via MJPEG bridge...', 'info');
+    _openWebcamHttp(wrap);
+    return;
+  }
+
+  // Secure context — use getUserMedia directly
+  try {
+    if (_detectStream) { _clearWebcam(); }
+    const stream = await navigator.mediaDevices.getUserMedia({ video:{ width:640, height:480 }, audio:false });
+    _detectStream = stream;
+    _webcamRunning = true;
+
+    // Build UI
+    wrap.innerHTML = '';
+    wrap.style.position = 'relative';
+    const vid = document.createElement('video');
+    vid.autoplay = vid.playsinline = true;
+    vid.srcObject = stream;
+    vid.style.cssText = 'width:100%;max-height:360px;object-fit:contain;display:block;';
+    const overlay = document.createElement('img');
+    overlay.style.cssText = 'position:absolute;top:0;left:0;width:100%;max-height:360px;object-fit:contain;opacity:0.85;';
+    overlay.id = 'webcam-overlay';
+    const stopBtn = document.createElement('button');
+    stopBtn.textContent = '⏹ Stop Camera';
+    stopBtn.className = 'btn btn-danger';
+    stopBtn.style.cssText = 'position:absolute;bottom:10px;right:10px;z-index:10;padding:5px 12px;font-size:11px;';
+    stopBtn.onclick = _clearWebcam;
+    wrap.append(vid, overlay, stopBtn);
+
+    // Start detection loop — send frame every 1.5s
+    const canvas = document.createElement('canvas');
+    _detectInterval = setInterval(async () => {
+      if (!_webcamRunning) return;
+      canvas.width  = vid.videoWidth  || 640;
+      canvas.height = vid.videoHeight || 480;
+      if (!canvas.width) return;
+      canvas.getContext('2d').drawImage(vid, 0, 0);
+      const b64     = canvas.toDataURL('image/jpeg', 0.8);
+      const zoneId  = document.getElementById('detect-zone').value;
+      try {
+        const r = await apiFetch('/webcam-detect', { method:'POST', body: JSON.stringify({ image:b64, zone_id:zoneId }) });
+        if (r.annotated_image) overlay.src = r.annotated_image;
+        renderDetectResult(r, null); // update sidebar only
+      } catch(e) {}
+    }, 1500);
+
+    showToast('📷 Webcam', 'Live detection active — results update every 1.5s', 'success');
+  } catch(e) {
+    showToast('📷 Webcam', 'Cannot access camera: ' + e.message + '. Use Upload Image.', 'danger');
+  }
+}
+
+function _clearWebcam() {
+  _webcamRunning = false;
+  if (_detectInterval) { clearInterval(_detectInterval); _detectInterval = null; }
+  if (_detectStream)   { _detectStream.getTracks().forEach(t=>t.stop()); _detectStream = null; }
+  const wrap = document.getElementById('detect-canvas-wrap');
+  wrap.innerHTML = '<div class="detect-placeholder"><div style="font-size:40px;margin-bottom:8px">🔍</div><div>Upload an image to run PPE detection</div></div>';
+  document.getElementById('detect-results').innerHTML = '<div style="color:var(--text3)">Run detection to see results</div>';
+}
+
+function _openWebcamHttp(wrap) {
+  // On HTTP+IP: open a capture dialog — user takes a snapshot from webcam
+  // Since getUserMedia is blocked, instruct user to use the camera page instead
+  showToast('📷 Webcam', 'Use the Camera page (http://'+location.host+'/camera) for live feed, or Upload Image here.', 'info');
+  wrap.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text2)">' +
+    '<div style="font-size:36px;margin-bottom:10px">📷</div>' +
+    '<div style="font-weight:600;margin-bottom:8px">Camera blocked on HTTP network access</div>' +
+    '<div style="font-size:12px;color:var(--text3);margin-bottom:16px">Browser requires HTTPS for camera access over IP addresses</div>' +
+    '<div style="display:flex;gap:8px;justify-content:center">' +
+    '<button class="btn btn-primary" onclick="triggerUpload()">📁 Upload Image</button>' +
+    '<a class="btn btn-ghost" href="/camera" target="_blank">🎥 Live Camera Page</a>' +
+    '</div></div>';
+}
+
+function renderDetectResult(result, wrap) {
+  if (result.annotated_image) {
+    wrap.innerHTML = '<img src="'+result.annotated_image+'" style="max-height:360px;width:100%;object-fit:contain"/>';
+  }
+  const det = result.detections || [];
+  if (!det.length) {
+    document.getElementById('detect-results').innerHTML = '<div style="color:var(--text3)">No persons/PPE detected</div>';
+    return;
+  }
+  document.getElementById('detect-results').innerHTML = det.map((d,i) => {
+    const detected = (d.detected_ppe||[]).map(p=>'<span class="ppe-tag ppe-ok">✓ '+p+'</span>').join('');
+    const missing  = (d.missing_ppe||[]).map(p=>'<span class="ppe-tag ppe-missing">✗ '+p+'</span>').join('');
+    return '<div class="detect-person" style="border-color:'+(d.is_compliant?'var(--success)':'var(--danger)'+'">')+ 
+      '<div class="detect-person-header">' +
+      '<span style="font-family:var(--mono);color:var(--text2)">Worker '+(i+1)+'</span>' +
+      (d.worker_name ? '<strong>'+d.worker_name+'</strong><span style="font-family:var(--mono);font-size:10px;color:var(--accent)"> '+d.worker_id+'</span>' : '<span style="color:var(--text3)">Unidentified</span>') +
+      '<span class="badge '+(d.is_compliant?'badge-present':'badge-absent')+'" style="margin-left:auto">'+(d.is_compliant?'✓ Compliant':'✗ Violation')+'</span>' +
+      '</div><div>'+detected+missing+'</div></div>';
+  }).join('');
+  // Refresh zone summary after detection
+  setTimeout(updateZoneSummary, 1000);
+}
+
+function loadZonePPEList() {
+  const container = document.getElementById('zone-ppe-list');
+  if (!zonesData.length) { container.innerHTML = '<div style="color:var(--text3)">Load zones first</div>'; return; }
+  container.innerHTML = zonesData.map(z => {
+    const ppes = (z.required_ppe || '').split(',').map(p => p.trim());
+    return `<div>
+      <div style="font-family:var(--cond);font-weight:700;margin-bottom:4px">${z.zone_name}</div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:6px">${z.zone_id}</div>
+      <div>${ppes.map(p => `<span class="ppe-tag ppe-ok">${p}</span>`).join(' ')}</div>
+    </div>`;
+  }).join('<hr style="border:none;border-top:1px solid var(--border);margin:10px 0"/>');
+}
+
+// ── ANALYTICS ─────────────────────────────────────────────────────────────────
+async function loadAnalytics() {
+  try {
+    const [violStats, zoneSummary] = await Promise.all([
+      apiFetch('/analytics/ppe-violation-stats'),
+      apiFetch('/analytics/zone-summary'),
+    ]);
+    renderViolationsChart(violStats);
+    renderZonesChart(zoneSummary);
+    renderDailyChart();
+  } catch(e) {
+    renderDemoCharts();
+  }
+}
+
+const CHART_OPTS = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: '#a0aec0', font: { family: 'Share Tech Mono', size: 11 } } } },
+  scales: {
+    x: { ticks: { color: '#718096', font: { family: 'Share Tech Mono', size: 10 } }, grid: { color: 'rgba(37,43,56,0.7)' } },
+    y: { ticks: { color: '#718096', font: { family: 'Share Tech Mono', size: 10 } }, grid: { color: 'rgba(37,43,56,0.7)' } },
+  }
+};
+
+function renderViolationsChart(data) {
+  const labels = Object.keys(data);
+  const values = Object.values(data);
+  const ctx = document.getElementById('chart-violations').getContext('2d');
+  if (violationsChart) violationsChart.destroy();
+  violationsChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label:'Violations', data: values,
+        backgroundColor: ['rgba(229,62,62,0.7)','rgba(237,137,54,0.7)','rgba(214,158,46,0.7)','rgba(128,90,213,0.7)','rgba(49,130,206,0.7)','rgba(56,161,105,0.7)'],
+        borderRadius: 4 }]
+    },
+    options: { ...CHART_OPTS, plugins: { ...CHART_OPTS.plugins, legend: { display: false } } }
+  });
+}
+
+function renderZonesChart(data) {
+  const ctx = document.getElementById('chart-zones').getContext('2d');
+  if (zonesChart) zonesChart.destroy();
+  zonesChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.map(z => z.zone_name || z.zone_id),
+      datasets: [
+        { label:'Present', data: data.map(z=>z.present||0), backgroundColor:'rgba(56,161,105,0.7)', borderRadius:4 },
+        { label:'Frozen',  data: data.map(z=>z.frozen||0),  backgroundColor:'rgba(128,90,213,0.7)', borderRadius:4 },
+        { label:'Absent',  data: data.map(z=>z.absent||0),  backgroundColor:'rgba(229,62,62,0.7)',  borderRadius:4 },
+      ]
+    },
+    options: { ...CHART_OPTS, scales: { ...CHART_OPTS.scales, x: { ...CHART_OPTS.scales.x, stacked:true }, y: { ...CHART_OPTS.scales.y, stacked:true } } }
+  });
+}
+
+function renderDailyChart() {
+  const ctx = document.getElementById('chart-daily').getContext('2d');
+  if (dailyChart) dailyChart.destroy();
+  const days = Array.from({length:7}, (_,i) => {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    return d.toLocaleDateString('en-IN',{weekday:'short'});
+  }).reverse();
+  const rates = [78,82,91,88,85,79,92];
+  dailyChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: days,
+      datasets: [{ label:'Compliance %', data: rates,
+        borderColor:'var(--accent)', backgroundColor:'rgba(245,166,35,0.1)',
+        fill:true, tension:0.4, pointBackgroundColor:'var(--accent)', pointRadius:4 }]
+    },
+    options: { ...CHART_OPTS, scales: { ...CHART_OPTS.scales, y: { ...CHART_OPTS.scales.y, min:0, max:100 } } }
+  });
+}
+
+// ── DEMO DATA ─────────────────────────────────────────────────────────────────
+function loadDemoData() {
+  loadDemoSummary();
+  renderDemoAttendance();
+  renderDemoAlerts();
+  renderDemoZones();
+}
+
+function loadDemoSummary() {
+  document.getElementById('kpi-present').textContent = '5';
+  document.getElementById('kpi-absent').textContent  = '2';
+  document.getElementById('kpi-frozen').textContent  = '1';
+  document.getElementById('kpi-rate').textContent    = '71.4%';
+  document.getElementById('att-present').textContent = '5';
+  document.getElementById('att-frozen').textContent  = '1';
+  document.getElementById('att-absent').textContent  = '2';
+}
+
+function renderDemoAttendance() {
+  const demo = [
+    { worker_id:'W001', name:'Arun Selvam',   department:'Welding',   zone_id:'Z001', status:'present', check_in:'2024-01-01T08:05:00', violations:'[]', ppe_compliant:1 },
+    { worker_id:'W002', name:'Meena Devi',    department:'Assembly',  zone_id:'Z002', status:'frozen',  check_in:'2024-01-01T08:12:00', violations:'["helmet","gloves"]', ppe_compliant:0 },
+    { worker_id:'W003', name:'Karthik Raj',   department:'Chemical',  zone_id:'Z003', status:'present', check_in:'2024-01-01T07:58:00', violations:'[]', ppe_compliant:1 },
+    { worker_id:'W004', name:'Lakshmi Priya', department:'Welding',   zone_id:'Z001', status:'present', check_in:'2024-01-01T08:20:00', violations:'[]', ppe_compliant:1 },
+    { worker_id:'W005', name:'Senthil Kumar', department:'Loading',   zone_id:'Z004', status:'absent',  check_in:null,                  violations:'[]', ppe_compliant:0 },
+    { worker_id:'W006', name:'Divya Nair',    department:'Assembly',  zone_id:'Z002', status:'present', check_in:'2024-01-01T08:30:00', violations:'[]', ppe_compliant:1 },
+  ];
+  attendanceData = demo;
+  renderAttendanceTable(demo, 'att-tbody', 6);
+  renderAttendanceTableFull(demo);
+}
+
+function renderDemoAlerts() {
+  const demoAlerts = [
+    { id:1, severity:'critical', message:'Meena Devi from Assembly Line B is not wearing a helmet and gloves.', zone_id:'Z002', worker_id:'W002', worker_name:'Meena Devi', timestamp: new Date().toISOString(), is_resolved:0 },
+    { id:2, severity:'high',     message:'Unknown Worker from Chemical Lab C is not wearing goggles.',         zone_id:'Z003', worker_id:null,   worker_name:null,         timestamp: new Date(Date.now()-3e5).toISOString(), is_resolved:0 },
+    { id:3, severity:'medium',   message:'Senthil Kumar from Loading Dock D is not wearing a safety vest.',   zone_id:'Z004', worker_id:'W005', worker_name:'Senthil Kumar', timestamp: new Date(Date.now()-6e5).toISOString(), is_resolved:1 },
+  ];
+  alertsData = demoAlerts;
+  renderAlertFeed(demoAlerts);
+  renderAlertList(demoAlerts);
+  updateAlertBadge(2);
+}
+
+function renderDemoZones() {
+  zonesData = [
+    { zone_id:'Z001', zone_name:'Welding Bay A',    description:'High-temp welding operations',  required_ppe:'helmet,face_shield,gloves,boots,vest', _present:2,_frozen:0,_absent:0 },
+    { zone_id:'Z002', zone_name:'Assembly Line B',  description:'General assembly & mfg',        required_ppe:'helmet,vest,gloves,boots',             _present:1,_frozen:1,_absent:0 },
+    { zone_id:'Z003', zone_name:'Chemical Lab C',   description:'Chemical handling & processing', required_ppe:'helmet,gloves,goggles,mask,boots',     _present:1,_frozen:0,_absent:0 },
+    { zone_id:'Z004', zone_name:'Loading Dock D',   description:'Warehouse & loading ops',        required_ppe:'helmet,vest,boots',                    _present:1,_frozen:0,_absent:1 },
+  ];
+  renderZoneGrid(zonesData, 'zone-grid');
+  initCameras();
+}
+
+function renderDemoCharts() {
+  renderViolationsChart({ helmet:12, gloves:8, vest:5, boots:4, goggles:9, mask:6 });
+  renderZonesChart([
+    { zone_id:'Z001', zone_name:'Welding', present:2, frozen:0, absent:0 },
+    { zone_id:'Z002', zone_name:'Assembly', present:1, frozen:1, absent:0 },
+    { zone_id:'Z003', zone_name:'Chemical', present:1, frozen:0, absent:0 },
+    { zone_id:'Z004', zone_name:'Loading', present:1, frozen:0, absent:1 },
+  ]);
+  renderDailyChart();
+}
+
+// ── SIMULATE VIOLATION ────────────────────────────────────────────────────────
+async function simulateViolation() {
+  const zoneIds = ['Z001','Z002','Z003','Z004'];
+  const zoneId  = zoneIds[Math.floor(Math.random() * zoneIds.length)];
+  try {
+    const result = await apiFetch('/demo/simulate', { method:'POST', body: JSON.stringify({ zone_id: zoneId }) });
+    showToast('⚡ Simulated!', result.event?.message || 'Violation event triggered', 'danger');
+    setTimeout(() => { loadAlerts(); loadSummary(); }, 500);
+  } catch(e) {
+    // Offline demo simulation
+    const demoAlert = {
+      severity: 'critical',
+      message: `Demo Worker from Zone ${zoneId} is not wearing a helmet.`,
+      zone_id: zoneId,
+      worker_id: 'W00X',
+      worker_name: 'Demo Worker',
+      timestamp: new Date().toISOString(),
+      is_resolved: 0,
+    };
+    injectAlert(demoAlert);
+    showToast('🚨 PPE Violation', demoAlert.message, 'danger');
+  }
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────────
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id === 'worker-modal') {
+    populateWorkerModal();
+  }
+}
+
+async function populateWorkerModal() {
+  // Load supervisors dynamically
+  const supSel  = document.getElementById('new-worker-sup');
+  const zoneSel = document.getElementById('new-worker-zone');
+
+  // Populate zones from already-loaded zonesData
+  if (zonesData && zonesData.length) {
+    zoneSel.innerHTML = zonesData.map(z =>
+      `<option value="${z.zone_id}">${z.zone_id} – ${z.zone_name}</option>`
+    ).join('');
+  } else {
+    // fallback — reload zones
+    try {
+      const zones = await apiFetch('/zones');
+      zoneSel.innerHTML = zones.map(z =>
+        `<option value="${z.zone_id}">${z.zone_id} – ${z.zone_name}</option>`
+      ).join('');
+    } catch(e) {
+      zoneSel.innerHTML = '<option value="Z001">Z001</option><option value="Z002">Z002</option>';
+    }
+  }
+
+  // Load supervisors fresh from API every time modal opens
+  try {
+    supSel.innerHTML = '<option value="">Loading...</option>';
+    const sups = await apiFetch('/supervisors');
+    if (sups.length) {
+      supSel.innerHTML = sups.map(s =>
+        `<option value="${s.supervisor_id}">${s.supervisor_id} – ${s.name}</option>`
+      ).join('');
+    } else {
+      supSel.innerHTML = '<option value="">No supervisors — add in Setup</option>';
+    }
+  } catch(e) {
+    supSel.innerHTML = '<option value="">Error loading supervisors</option>';
+  }
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(title, msg, type='info') {
+  const icons = { danger:'🚨', warning:'⚠️', success:'✅', info:'ℹ️' };
+  const el    = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<div class="toast-icon">${icons[type]||'ℹ️'}</div>
+    <div class="toast-body">
+      <div class="toast-title">${title}</div>
+      <div class="toast-msg">${msg}</div>
+    </div>`;
+  document.getElementById('toast-container').prepend(el);
+  setTimeout(() => {
+    el.classList.add('removing');
+    setTimeout(() => el.remove(), 300);
+  }, 4500);
+}
+
+// ── FACE ENROLLMENT ──────────────────────────────────────────────────────────
+let _faceWorkerId = null, _faceWorkerName = null;
+let _faceStream = null, _faceCaptured = null;
+
+function openFaceModal(workerId, workerName) {
+  _faceWorkerId   = workerId;
+  _faceWorkerName = workerName;
+  _faceCaptured   = null;
+
+  const initials = workerName.split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('face-avatar').textContent       = initials;
+  document.getElementById('face-worker-name').textContent  = workerName;
+  document.getElementById('face-worker-id').textContent    = workerId;
+
+  // Check current enrollment status
+  const w = workersData.find(x => x.worker_id === workerId);
+  const statusEl = document.getElementById('face-status');
+  statusEl.innerHTML = w && w.face_encoded
+    ? '<span style="color:var(--success)">✓ Enrolled</span>'
+    : '<span style="color:var(--text3)">Not enrolled</span>';
+
+  // Reset UI
+  _resetFaceModal();
+  document.getElementById('face-modal').classList.add('open');
+}
+
+function closeFaceModal() {
+  _stopFaceCamera();
+  document.getElementById('face-modal').classList.remove('open');
+}
+
+function _resetFaceModal() {
+  document.getElementById('face-video').style.display   = 'none';
+  document.getElementById('face-canvas').style.display  = 'none';
+  document.getElementById('face-cam-idle').style.display = 'block';
+  document.getElementById('face-guide').style.display    = 'none';
+  document.getElementById('face-captured-ok').style.display = 'none';
+  document.getElementById('face-btn-open').style.display    = 'block';
+  document.getElementById('face-btn-capture').style.display = 'none';
+  document.getElementById('face-btn-retake').style.display  = 'none';
+  document.getElementById('face-btn-save').style.display    = 'none';
+  _setStep(1);
+}
+
+function _setStep(n) {
+  [1,2,3].forEach(i => {
+    const el = document.getElementById(`step-${i}`);
+    if (!el) return;
+    if (i === n) {
+      el.style.background = 'rgba(245,166,35,0.12)';
+      el.style.borderColor = 'rgba(245,166,35,0.3)';
+      el.style.color = 'var(--accent)';
+    } else if (i < n) {
+      el.style.background  = 'rgba(56,161,105,0.12)';
+      el.style.borderColor = 'rgba(56,161,105,0.3)';
+      el.style.color       = 'var(--success)';
+    } else {
+      el.style.background  = 'var(--surface2)';
+      el.style.borderColor = 'var(--border)';
+      el.style.color       = 'var(--text3)';
+    }
+  });
+}
+
+async function openFaceCamera() {
+  try {
+    _faceStream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+      audio: false,
+    });
+    const video = document.getElementById('face-video');
+    video.srcObject = _faceStream;
+    video.style.display = 'block';
+    document.getElementById('face-cam-idle').style.display = 'none';
+    document.getElementById('face-guide').style.display    = 'block';
+    document.getElementById('face-btn-open').style.display    = 'none';
+    document.getElementById('face-btn-capture').style.display = 'block';
+    _setStep(2);
+  } catch(e) {
+    showToast('⚠️ Camera Error', 'Cannot access webcam: ' + e.message, 'danger');
+  }
+}
+
+function captureFace() {
+  const video  = document.getElementById('face-video');
+  const canvas = document.getElementById('face-canvas');
+  canvas.width  = video.videoWidth  || 640;
+  canvas.height = video.videoHeight || 480;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0);
+  _faceCaptured = canvas.toDataURL('image/jpeg', 0.92);
+
+  // Freeze frame
+  _stopFaceCamera();
+  video.style.display   = 'none';
+  canvas.style.display  = 'block';
+  document.getElementById('face-guide').style.display           = 'none';
+  document.getElementById('face-btn-capture').style.display     = 'none';
+  document.getElementById('face-btn-retake').style.display      = 'block';
+  document.getElementById('face-btn-save').style.display        = 'block';
+  _setStep(3);
+
+  // Green flash
+  const ok = document.getElementById('face-captured-ok');
+  ok.style.display = 'flex';
+  setTimeout(() => ok.style.display = 'none', 800);
+}
+
+function retakeFace() {
+  _faceCaptured = null;
+  document.getElementById('face-canvas').style.display  = 'none';
+  document.getElementById('face-btn-retake').style.display = 'none';
+  document.getElementById('face-btn-save').style.display   = 'none';
+  openFaceCamera();
+}
+
+async function saveFace() {
+  if (!_faceCaptured || !_faceWorkerId) return;
+  const saveBtn = document.getElementById('face-btn-save');
+  saveBtn.textContent = '⏳ Registering...';
+  saveBtn.disabled = true;
+
+  try {
+    const res = await fetch(API + '/workers/' + _faceWorkerId + '/enroll-face', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: _faceCaptured }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast('✓ Face Registered', `${_faceWorkerName} enrolled successfully`, 'success');
+      closeFaceModal();
+      loadWorkers();
+    } else {
+      throw new Error(data.error || 'Registration failed');
+    }
+  } catch(e) {
+    showToast('✗ Error', e.message, 'danger');
+    saveBtn.textContent = '✓ Register Face';
+    saveBtn.disabled = false;
+  }
+}
+
+function _stopFaceCamera() {
+  if (_faceStream) {
+    _faceStream.getTracks().forEach(t => t.stop());
+    _faceStream = null;
+  }
+}
+
+</script>
+</body>
+</html>

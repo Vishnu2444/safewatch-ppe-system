@@ -1,0 +1,10 @@
+venv/
+data/ppe_attendance.db
+data/embeddings_cache.pkl
+data/faces/
+models/ppe_yolov8.pt
+__pycache__/
+*.pyc
+*.pkl
+.env
+*.db

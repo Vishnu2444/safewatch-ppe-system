@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Setup — SafeWatch</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@400;600;700;900&family=Barlow+Condensed:wght@700;900&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#090b0e;--surf:#0f1318;--surf2:#161b22;--surf3:#1c2230;
+  --border:#21283a;--border2:#2a3347;
+  --accent:#f5a623;--danger:#e53e3e;--ok:#38a169;--warn:#ed8936;--info:#3182ce;
+  --text:#e2e8f0;--text2:#a0aec0;--text3:#4a5568;
+  --mono:'Share Tech Mono',monospace;--sans:'Barlow',sans-serif;--cond:'Barlow Condensed',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;}
+.topbar{height:52px;background:var(--surf);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:32px;height:32px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.logo-text{font-family:var(--cond);font-size:20px;font-weight:900;}.logo-text span{color:var(--accent);}
+.topbar-right{margin-left:auto;display:flex;gap:8px;}
+.btn{padding:7px 16px;border-radius:7px;border:none;cursor:pointer;font-family:var(--sans);font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s;text-decoration:none;}
+.btn:hover{filter:brightness(1.1);}
+.btn:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-primary{background:var(--accent);color:#000;}
+.btn-ok{background:var(--ok);color:#fff;}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-ghost{background:var(--surf2);color:var(--text2);border:1px solid var(--border2);}
+.btn-info{background:var(--info);color:#fff;}
+.page{max-width:1100px;margin:0 auto;padding:24px;}
+.tabs{display:flex;gap:4px;background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:20px;}
+.tab{flex:1;padding:9px;border:1px solid transparent;background:transparent;color:var(--text2);font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;border-radius:7px;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:6px;}
+.tab.active{background:var(--surf3);color:var(--text);border-color:var(--border2);}
+.tab:hover:not(.active){background:rgba(255,255,255,0.03);color:var(--text);}
+.panel{display:none;}.panel.active{display:block;}
+.card{background:var(--surf);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:16px;}
+.card-hdr{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-family:var(--cond);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text2);}
+.card-body{padding:18px;}
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+.lbl{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;}
+.inp{padding:8px 12px;background:var(--surf2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font-size:13px;font-family:var(--sans);outline:none;width:100%;}
+.inp:focus{border-color:var(--accent);}
+.inp-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.status-msg{padding:10px 14px;border-radius:7px;font-size:13px;margin-bottom:12px;display:flex;align-items:flex-start;gap:8px;line-height:1.4;}
+.s-ok{background:rgba(56,161,105,0.1);border:1px solid rgba(56,161,105,0.3);color:var(--ok);}
+.s-err{background:rgba(229,62,62,0.1);border:1px solid rgba(229,62,62,0.3);color:var(--danger);}
+.s-info{background:rgba(49,130,206,0.1);border:1px solid rgba(49,130,206,0.3);color:#63b3ed;}
+.s-warn{background:rgba(237,137,54,0.1);border:1px solid rgba(237,137,54,0.3);color:var(--warn);}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+.wtile{background:var(--surf2);border:2px solid var(--border);border-radius:10px;padding:12px 8px;cursor:pointer;text-align:center;transition:all 0.15s;}
+.wtile:hover{border-color:var(--border2);}
+.wtile.sel{border-color:var(--accent);background:rgba(245,166,35,0.05);}
+.wtile.enrolled{border-color:rgba(56,161,105,0.4);}
+.wavatar{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-family:var(--cond);font-size:16px;font-weight:700;margin-bottom:6px;border:2px solid;}
+.wname{font-weight:600;font-size:12px;margin-bottom:2px;}
+.wmeta{font-family:var(--mono);font-size:9px;color:var(--text3);}
+.wbadge{margin-top:4px;display:inline-block;padding:1px 6px;border-radius:10px;font-family:var(--mono);font-size:9px;font-weight:bold;}
+.b-yes{background:rgba(56,161,105,0.15);color:var(--ok);}
+.b-no{background:rgba(74,85,104,0.3);color:var(--text3);}
+.camwrap{background:#000;border:2px solid var(--border);border-radius:10px;overflow:hidden;position:relative;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;}
+.camwrap video,.camwrap img.prev{width:100%;height:100%;object-fit:cover;}
+.cam-idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--text3);}
+.cam-idle-icon{font-size:44px;opacity:0.2;}
+.face-oval{position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);width:120px;height:150px;border:2px solid rgba(245,166,35,0.7);border-radius:50%;pointer-events:none;animation:oa 2s ease-in-out infinite;}
+@keyframes oa{0%,100%{border-color:rgba(245,166,35,0.4);}50%{border-color:rgba(245,166,35,1);}}
+.flash-el{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 0.3s;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.g12{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;}
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{text-align:left;padding:8px 10px;font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);}
+.tbl td{padding:9px 10px;border-bottom:1px solid rgba(33,40,58,0.6);font-size:13px;}
+.tbl tr:hover td{background:rgba(255,255,255,0.02);}
+.step{display:flex;gap:12px;margin-bottom:12px;padding:12px;background:var(--surf2);border-radius:8px;border:1px solid var(--border);}
+.snum{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#000;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.stxt{font-size:13px;color:var(--text2);line-height:1.5;}
+.stxt a{color:var(--accent);}
+code{background:var(--surf3);padding:1px 5px;border-radius:3px;font-family:var(--mono);font-size:11px;color:var(--accent);}
+.email-banner{border-radius:10px;padding:16px;display:flex;align-items:center;gap:16px;margin-bottom:16px;}
+.email-ok{background:rgba(56,161,105,0.08);border:2px solid rgba(56,161,105,0.3);}
+.email-no{background:rgba(237,137,54,0.08);border:2px solid rgba(237,137,54,0.3);}
+.toasts{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{min-width:240px;max-width:360px;background:var(--surf);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;display:flex;align-items:flex-start;gap:10px;font-size:12px;animation:tin 0.3s ease;}
+@keyframes tin{from{transform:translateX(16px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+.toast.gone{animation:tout 0.3s ease forwards;}
+@keyframes tout{to{transform:translateX(16px);opacity:0;max-height:0;padding:0;margin:0;border:none;}}
+.t-ok{border-left:3px solid var(--ok);}.t-err{border-left:3px solid var(--danger);}
+.t-info{border-left:3px solid var(--info);}.t-warn{border-left:3px solid var(--warn);}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><div class="logo-icon">🦺</div><div class="logo-text">Safe<span>Watch</span> <span style="font-size:13px;color:var(--text3)">Setup</span></div></div>
+  <div class="topbar-right">
+    <a class="btn btn-ghost" href="/">← Dashboard</a>
+    <a class="btn btn-ghost" href="/camera">📷 Camera</a>
+  </div>
+</div>
+
+<div class="page">
+  <div class="tabs">
+    <button class="tab active" onclick="openTab('face',this)">👤 Face Registration</button>
+    <button class="tab"        onclick="openTab('email',this)">📧 Email Alerts</button>
+    <button class="tab"        onclick="openTab('supervisors',this)">👔 Supervisors</button>
+  </div>
+
+  <!-- FACE REGISTRATION -->
+  <div class="panel active" id="panel-face">
+    <div id="face-msg" style="display:none"></div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">👷 Select Worker</div>
+          <span id="enroll-count" style="font-family:var(--mono);font-size:10px;color:var(--text3)">Loading...</span>
+        </div>
+        <div class="card-body" style="padding:12px">
+          <div id="wgrid" class="wgrid">
+            <div style="color:var(--text3);padding:20px;text-align:center;grid-column:1/-1;font-family:var(--mono);font-size:11px">⏳ Loading workers...</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📷 Capture Face</div>
+          <span id="sel-label" style="font-family:var(--mono);font-size:10px;color:var(--accent)">No worker selected</span>
+        </div>
+        <div class="card-body">
+          <div class="camwrap" id="camwrap">
+            <div class="cam-idle" id="cam-idle"><div class="cam-idle-icon">📷</div><div style="font-family:var(--mono);font-size:10px">Select worker → Start Camera</div></div>
+            <video id="cam-video" autoplay playsinline style="display:none"></video>
+            <img   id="cam-prev" class="prev" style="display:none" alt="captured"/>
+            <div   class="face-oval" id="face-oval" style="display:none"></div>
+            <div   class="flash-el"  id="flash-el"></div>
+          </div>
+          <div id="upload-box" style="display:none;margin-top:10px;background:rgba(237,137,54,0.07);border:1px solid rgba(237,137,54,0.3);border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:13px;color:var(--text2);margin-bottom:10px">📁 Camera not available. Upload face photo instead.</div>
+            <input type="file" id="file-in" accept="image/*" style="display:none" onchange="onFile(event)"/>
+            <button class="btn btn-primary" onclick="document.getElementById('file-in').click()" style="width:100%;justify-content:center">📁 Choose Photo</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn btn-ghost"   id="b-start"   onclick="startCam()"  style="flex:1">📷 Start Camera</button>
+            <button class="btn btn-primary" id="b-cap"     onclick="doCap()"     style="flex:1" disabled>⊙ Capture</button>
+            <button class="btn btn-ghost"   id="b-retake"  onclick="doRetake()"  style="flex:1" disabled>↺ Retake</button>
+          </div>
+          <button class="btn btn-ok" id="b-reg" onclick="doRegister()" style="width:100%;margin-top:8px;justify-content:center" disabled>✓ Register Face</button>
+          <div style="margin-top:12px;background:var(--surf2);border-radius:8px;padding:12px;font-size:11px;color:var(--text3);line-height:1.8">
+            <strong style="color:var(--text2)">📌 Tips for best accuracy</strong><br>
+            • Good lighting, face centred in oval • Look straight at camera<br>
+            • Register with same PPE as on-site use
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMAIL ALERTS -->
+  <div class="panel" id="panel-email">
+    <div id="email-banner" class="email-banner email-no">
+      <div style="font-size:36px">📧</div>
+      <div>
+        <div style="font-family:var(--cond);font-size:18px;font-weight:700;margin-bottom:2px" id="email-title">Email Alerts Not Configured</div>
+        <div style="font-size:12px;color:var(--text2)" id="email-sub">Configure Gmail SMTP below</div>
+      </div>
+    </div>
+    <div class="g12">
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">⚙ SMTP Configuration</div></div>
+        <div class="card-body">
+          <div class="inp-row">
+            <div class="fg"><label class="lbl">SMTP Host</label><input class="inp" id="s-host" value="smtp.gmail.com"/></div>
+            <div class="fg"><label class="lbl">Port</label><input class="inp" id="s-port" value="587"/></div>
+          </div>
+          <div class="fg"><label class="lbl">Gmail Address</label><input class="inp" id="s-user" type="email" placeholder="you@gmail.com"/></div>
+          <div class="fg"><label class="lbl">App Password <span style="color:var(--accent)">(NOT login password)</span></label><input class="inp" id="s-pass" type="password" placeholder="16-char app password"/></div>
+          <div class="fg"><label class="lbl">Sender Name</label><input class="inp" id="s-name" value="PPE Compliance System"/></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-primary" onclick="saveEmail()" style="flex:1;justify-content:center">💾 Save Config</button>
+            <button class="btn btn-info"    onclick="showTest()"  style="flex:1;justify-content:center">✉ Send Test</button>
+          </div>
+          <div id="test-box" style="display:none;margin-top:12px;background:var(--surf2);border-radius:8px;padding:12px">
+            <div class="fg"><label class="lbl">Send Test To</label><input class="inp" id="test-to" type="email"/></div>
+            <button class="btn btn-ok" onclick="sendTest()" style="width:100%;justify-content:center">▶ Send Test Email</button>
+            <div id="test-result" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">📖 Gmail App Password</div></div>
+        <div class="card-body">
+          <div class="step"><div class="snum">1</div><div class="stxt">Enable <strong>2-Step Verification</strong>:<br><a href="https://myaccount.google.com/security" target="_blank">myaccount.google.com/security</a></div></div>
+          <div class="step"><div class="snum">2</div><div class="stxt">Open App Passwords:<br><a href="https://myaccount.google.com/apppasswords" target="_blank">myaccount.google.com/apppasswords</a></div></div>
+          <div class="step"><div class="snum">3</div><div class="stxt">Click <strong>+ Create</strong>, name it <code>PPE System</code></div></div>
+          <div class="step"><div class="snum">4</div><div class="stxt">Copy <strong>16-char password</strong> (no spaces) → paste above</div></div>
+          <div class="step"><div class="snum">5</div><div class="stxt">Click <strong>Save Config</strong> → <strong>Send Test</strong> to verify</div></div>
+          <div style="background:rgba(49,130,206,0.1);border:1px solid rgba(49,130,206,0.2);border-radius:6px;padding:10px;font-size:12px;color:#90cdf4">
+            ℹ Do NOT use your Gmail login password — it won't work. Use the App Password.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUPERVISORS -->
+  <div class="panel" id="panel-supervisors">
+    <div class="g2">
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">➕ Add Supervisor</div></div>
+        <div class="card-body">
+          <div class="inp-row">
+            <div class="fg"><label class="lbl">Supervisor ID</label><input class="inp" id="sup-id" placeholder="SUP003"/></div>
+            <div class="fg"><label class="lbl">Full Name</label><input class="inp" id="sup-name" placeholder="Rajan Kumar"/></div>
+          </div>
+          <div class="fg"><label class="lbl">Email <span style="color:var(--accent)">(alerts sent here)</span></label><input class="inp" id="sup-email" type="email" placeholder="supervisor@factory.com"/></div>
+          <div class="inp-row">
+            <div class="fg"><label class="lbl">Phone</label><input class="inp" id="sup-phone" placeholder="+91-9876543210"/></div>
+            <div class="fg"><label class="lbl">Zones (comma-sep)</label><input class="inp" id="sup-zones" placeholder="Z001,Z002"/></div>
+          </div>
+          <button class="btn btn-primary" onclick="addSup()" style="width:100%;justify-content:center">➕ Add Supervisor</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">👔 Supervisor List</div>
+          <button class="btn btn-ghost" onclick="loadSups()" style="padding:4px 10px;font-size:11px">↻ Refresh</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="tbl">
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Zones</th><th></th></tr></thead>
+            <tbody id="sup-tbody"><tr><td colspan="5" style="text-align:center;color:var(--text3);padding:20px">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+// RELATIVE URL — same origin, works on any IP
+var API = '/api';
+var workers = [];
+var selWorker = null;
+var camStream = null;
+var captured  = null;
+var COLORS    = ['#e53e3e','#38a169','#3182ce','#d69e2e','#805ad5','#dd6b20','#00b5d8','#d53f8c'];
+
+// Init — use window.onload to guarantee DOM ready
+window.onload = function() {
+  // Session guard
+  fetch('/api/auth/status',{credentials:'include'})
+    .then(function(r){return r.json();})
+    .then(function(d){if(!d.logged_in){window.location.href='/login.html';}})
+    .catch(function(){});
+
+  loadWorkers();
+  loadEmailCfg();
+  loadSups();
+};
+
+// TAB SWITCHING — receive the button element explicitly
+function openTab(name, btn) {
+  var panels = document.querySelectorAll('.panel');
+  var tabs   = document.querySelectorAll('.tab');
+  for (var i=0; i<panels.length; i++) panels[i].classList.remove('active');
+  for (var i=0; i<tabs.length; i++)   tabs[i].classList.remove('active');
+  var panel = document.getElementById('panel-'+name);
+  if (panel) panel.classList.add('active');
+  if (btn)   btn.classList.add('active');
+}
+
+// ── WORKERS ──────────────────────────────────────────────────────────────────
+function loadWorkers() {
+  var grid = document.getElementById('wgrid');
+  var ec   = document.getElementById('enroll-count');
+  fetch(API + '/workers')
+    .then(function(r){
+      if (!r.ok) throw new Error('Server error ' + r.status);
+      return r.json();
+    })
+    .then(function(data){
+      workers = data;
+      var enrolled = 0;
+      for (var i=0; i<data.length; i++) if (data[i].face_encoded) enrolled++;
+      ec.textContent = enrolled + '/' + data.length + ' enrolled';
+      renderWorkers();
+    })
+    .catch(function(e){
+      console.error('loadWorkers:', e);
+      ec.textContent = 'Error';
+      grid.innerHTML = '<div style="color:var(--danger);padding:16px;text-align:center;grid-column:1/-1;font-family:var(--mono);font-size:11px">' +
+        '❌ ' + e.message + '<br><button onclick="loadWorkers()" style="margin-top:8px;padding:4px 12px;background:var(--surf3);border:1px solid var(--border2);color:var(--text2);border-radius:4px;cursor:pointer">↻ Retry</button></div>';
+    });
+}
+
+function renderWorkers() {
+  var grid = document.getElementById('wgrid');
+  if (!workers.length) {
+    grid.innerHTML = '<div style="color:var(--text3);padding:20px;text-align:center;grid-column:1/-1">No workers found</div>';
+    return;
+  }
+  var html = '';
+  for (var i=0; i<workers.length; i++) {
+    var w = workers[i];
+    var initials = w.name.split(' ').map(function(n){return n[0];}).join('').slice(0,2).toUpperCase();
+    var num   = parseInt(w.worker_id.replace(/\D/g,''), 10) || i;
+    var color = COLORS[num % COLORS.length];
+    var isSel = selWorker && selWorker.worker_id === w.worker_id;
+    html += '<div class="wtile' + (w.face_encoded?' enrolled':'') + (isSel?' sel':'') + '" onclick="selW(\'' + w.worker_id + '\')">' +
+      '<div class="wavatar" style="background:' + color + '22;color:' + color + ';border-color:' + color + '">' + initials + '</div>' +
+      '<div class="wname">' + w.name + '</div>' +
+      '<div class="wmeta">' + w.worker_id + ' · ' + w.zone + '</div>' +
+      '<span class="wbadge ' + (w.face_encoded?'b-yes':'b-no') + '">' + (w.face_encoded?'✓ Enrolled':'○ Pending') + '</span>' +
+      '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+function selW(wid) {
+  for (var i=0; i<workers.length; i++) {
+    if (workers[i].worker_id === wid) { selWorker = workers[i]; break; }
+  }
+  renderWorkers();
+  document.getElementById('sel-label').textContent = selWorker ? selWorker.name + ' (' + selWorker.worker_id + ')' : 'No worker selected';
+  faceMsg('Selected: ' + (selWorker?selWorker.name:'?') + ' — start camera or upload photo below', 'info');
+}
+
+// ── WEBCAM ────────────────────────────────────────────────────────────────────
+function startCam() {
+  if (!selWorker) { toast('Select a worker first', 'err'); return; }
+  var isSecure = location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1';
+  if (!isSecure || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showUploadBox('Camera requires HTTPS. Using file upload instead.');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false})
+    .then(function(s){
+      camStream = s;
+      var vid = document.getElementById('cam-video');
+      vid.srcObject = s;
+      vid.style.display = 'block';
+      document.getElementById('cam-idle').style.display   = 'none';
+      document.getElementById('cam-prev').style.display   = 'none';
+      document.getElementById('face-oval').style.display  = 'block';
+      document.getElementById('upload-box').style.display = 'none';
+      document.getElementById('b-cap').disabled    = false;
+      document.getElementById('b-start').disabled  = true;
+      document.getElementById('b-reg').disabled    = true;
+      document.getElementById('b-retake').disabled = true;
+      captured = null;
+      faceMsg('Camera live — align face in oval, then Capture', 'info');
+    })
+    .catch(function(e){
+      showUploadBox('Camera blocked: ' + e.message);
+    });
+}
+
+function showUploadBox(msg) {
+  document.getElementById('upload-box').style.display = 'block';
+  document.getElementById('b-start').disabled = true;
+  faceMsg(msg + ' — upload a clear face photo instead.', 'warn');
+}
+
+function doCap() {
+  var vid = document.getElementById('cam-video');
+  var c   = document.createElement('canvas');
+  c.width = vid.videoWidth||640; c.height = vid.videoHeight||480;
+  c.getContext('2d').drawImage(vid,0,0);
+  captured = c.toDataURL('image/jpeg',0.93);
+  var fe = document.getElementById('flash-el');
+  fe.style.opacity='0.9'; fe.style.transition='none';
+  setTimeout(function(){fe.style.transition='opacity 0.35s';fe.style.opacity='0';},50);
+  var prev = document.getElementById('cam-prev');
+  prev.src = captured; prev.style.display='block';
+  document.getElementById('cam-video').style.display='none';
+  document.getElementById('face-oval').style.display='none';
+  if(camStream){camStream.getTracks().forEach(function(t){t.stop();});camStream=null;}
+  document.getElementById('b-cap').disabled    = true;
+  document.getElementById('b-retake').disabled = false;
+  document.getElementById('b-reg').disabled    = false;
+  faceMsg('Photo captured — click Register Face to enroll, or Retake', 'ok');
+}
+
+function doRetake() {
+  captured = null;
+  document.getElementById('cam-prev').style.display   = 'none';
+  document.getElementById('cam-idle').style.display   = 'flex';
+  document.getElementById('face-oval').style.display  = 'none';
+  document.getElementById('b-start').disabled  = false;
+  document.getElementById('b-cap').disabled    = true;
+  document.getElementById('b-retake').disabled = true;
+  document.getElementById('b-reg').disabled    = true;
+  document.getElementById('file-in').value = '';
+  faceMsg('Retake — start camera or choose another photo', 'info');
+}
+
+function onFile(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev){
+    captured = ev.target.result;
+    var prev = document.getElementById('cam-prev');
+    prev.src = captured; prev.style.display = 'block';
+    document.getElementById('cam-idle').style.display = 'none';
+    document.getElementById('b-reg').disabled    = false;
+    document.getElementById('b-retake').disabled = false;
+    faceMsg('Photo ready: ' + file.name + ' — click Register Face', 'ok');
+  };
+  reader.readAsDataURL(file);
+}
+
+function doRegister() {
+  if (!selWorker) { toast('Select a worker first','err'); return; }
+  if (!captured)  { toast('Capture a photo first','err'); return; }
+  var btn = document.getElementById('b-reg');
+  btn.textContent = '⏳ Registering...'; btn.disabled = true;
+  fetch(API+'/workers/'+selWorker.worker_id+'/register-face', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({image:captured})
+  })
+  .then(function(r){return r.json();})
+  .then(function(d){
+    btn.textContent = '✓ Register Face';
+    if (d.success) {
+      faceMsg('✓ Face enrolled for ' + selWorker.name + ' — they will be auto-identified by camera', 'ok');
+      toast('Enrolled: ' + selWorker.name, 'ok');
+      for (var i=0;i<workers.length;i++) if(workers[i].worker_id===selWorker.worker_id){workers[i].face_encoded=1;break;}
+      var enrolled=0; for(var i=0;i<workers.length;i++) if(workers[i].face_encoded) enrolled++;
+      document.getElementById('enroll-count').textContent = enrolled+'/'+workers.length+' enrolled';
+      selWorker=null; captured=null;
+      document.getElementById('sel-label').textContent='No worker selected';
+      document.getElementById('cam-prev').style.display='none';
+      document.getElementById('cam-idle').style.display='flex';
+      document.getElementById('b-reg').disabled=true;
+      document.getElementById('b-retake').disabled=true;
+      document.getElementById('b-start').disabled=false;
+      document.getElementById('file-in').value='';
+      renderWorkers();
+    } else {
+      faceMsg('Failed: '+(d.error||'Unknown error'),'err');
+      toast(d.error||'Registration failed','err');
+      btn.disabled=false;
+    }
+  })
+  .catch(function(e){
+    btn.textContent='✓ Register Face'; btn.disabled=false;
+    faceMsg('Network error: '+e.message,'err');
+    toast(e.message,'err');
+  });
+}
+
+function faceMsg(msg, type) {
+  var el = document.getElementById('face-msg');
+  el.style.display='flex'; el.className='status-msg s-'+type; el.textContent=msg;
+}
+
+// ── EMAIL ─────────────────────────────────────────────────────────────────────
+function loadEmailCfg() {
+  fetch(API+'/config/email')
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(d.smtp_user) document.getElementById('s-user').value=d.smtp_user;
+      if(d.smtp_host) document.getElementById('s-host').value=d.smtp_host;
+      if(d.smtp_port) document.getElementById('s-port').value=d.smtp_port;
+      if(d.sender_name) document.getElementById('s-name').value=d.sender_name;
+      setEmailBanner(d.configured, d.smtp_user);
+    })
+    .catch(function(e){console.warn('loadEmailCfg:',e);});
+}
+
+function setEmailBanner(ok, email) {
+  var b=document.getElementById('email-banner'),t=document.getElementById('email-title'),s=document.getElementById('email-sub');
+  if(ok){b.className='email-banner email-ok';t.textContent='✓ Email Alerts Active';s.textContent='Alerts sent from '+(email||'');}
+  else  {b.className='email-banner email-no';t.textContent='Email Alerts Not Configured';s.textContent='Fill in credentials below';}
+}
+
+function saveEmail() {
+  var d={smtp_host:document.getElementById('s-host').value.trim(),smtp_port:document.getElementById('s-port').value.trim(),
+         smtp_user:document.getElementById('s-user').value.trim(),smtp_pass:document.getElementById('s-pass').value.trim(),
+         sender_name:document.getElementById('s-name').value.trim()};
+  if(!d.smtp_user||!d.smtp_pass){toast('Email and App Password required','err');return;}
+  fetch(API+'/config/email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
+    .then(function(r){return r.json();})
+    .then(function(r){
+      if(r.success){toast('Config saved!','ok');setEmailBanner(r.email_active,d.smtp_user);document.getElementById('test-box').style.display='block';document.getElementById('test-to').value=d.smtp_user;}
+      else toast(r.error||'Save failed','err');
+    })
+    .catch(function(e){toast(e.message,'err');});
+}
+
+function showTest(){document.getElementById('test-box').style.display='block';document.getElementById('test-to').value=document.getElementById('s-user').value;document.getElementById('test-box').scrollIntoView({behavior:'smooth'});}
+
+function sendTest() {
+  var to=document.getElementById('test-to').value.trim();
+  if(!to){toast('Enter recipient email','err');return;}
+  var res=document.getElementById('test-result');
+  res.innerHTML='<div class="status-msg s-info">⏳ Sending...</div>';
+  fetch(API+'/config/email/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipient:to})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(d.success){res.innerHTML='<div class="status-msg s-ok">✓ Test sent to '+to+' — check inbox</div>';toast('Test email sent!','ok');}
+      else res.innerHTML='<div class="status-msg s-err">✗ '+(d.error||'Failed')+'</div>';
+    })
+    .catch(function(e){res.innerHTML='<div class="status-msg s-err">✗ '+e.message+'</div>';});
+}
+
+// ── SUPERVISORS ────────────────────────────────────────────────────────────────
+function loadSups() {
+  var tb=document.getElementById('sup-tbody');
+  fetch(API+'/supervisors')
+    .then(function(r){return r.json();})
+    .then(function(data){
+      if(!data.length){tb.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:20px">No supervisors added</td></tr>';return;}
+      var h='';
+      for(var i=0;i<data.length;i++){
+        var s=data[i], zones='';
+        try{zones=JSON.parse(s.zones).join(', ');}catch(e){zones=s.zones||'';}
+        h+='<tr><td style="font-family:var(--mono);color:var(--accent)">'+s.supervisor_id+'</td><td><strong>'+s.name+'</strong></td>' +
+           '<td style="color:var(--text2)">'+s.email+'</td><td style="font-family:var(--mono);font-size:11px">'+zones+'</td>' +
+           '<td><button class="btn btn-danger" style="padding:3px 10px;font-size:11px" onclick="delSup(\''+s.supervisor_id+'\',\''+s.name.replace(/'/g,"\\'")+'\')" >🗑</button></td></tr>';
+      }
+      tb.innerHTML=h;
+    })
+    .catch(function(e){tb.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:20px">Error: '+e.message+'</td></tr>';});
+}
+
+function addSup() {
+  var d={supervisor_id:document.getElementById('sup-id').value.trim(),name:document.getElementById('sup-name').value.trim(),
+         email:document.getElementById('sup-email').value.trim(),phone:document.getElementById('sup-phone').value.trim(),
+         zones:JSON.stringify(document.getElementById('sup-zones').value.split(',').map(function(s){return s.trim();}).filter(Boolean))};
+  if(!d.supervisor_id||!d.name||!d.email){toast('ID, Name, Email required','err');return;}
+  fetch(API+'/supervisors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
+    .then(function(r){return r.json();})
+    .then(function(r){
+      if(r.success){
+        var msg = r.reactivated ? 'Supervisor '+d.name+' reactivated' : 'Supervisor '+d.name+' added';
+        toast(msg,'ok');
+        loadSups();
+        ['sup-id','sup-name','sup-email','sup-phone','sup-zones'].forEach(function(id){document.getElementById(id).value='';});
+      } else {
+        toast(r.error||'Failed','err');
+      }
+    })
+    .catch(function(e){toast(e.message,'err');});
+}
+
+function delSup(id, name) {
+  if(!confirm('Delete supervisor '+name+'?'))return;
+  fetch(API+'/supervisors/'+id,{method:'DELETE'})
+    .then(function(r){return r.json();})
+    .then(function(d){if(d.success){toast('Supervisor removed','ok');loadSups();}else toast(d.error||'Failed','err');})
+    .catch(function(e){toast(e.message,'err');});
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function toast(msg, type) {
+  var icons={ok:'✅',err:'❌',info:'ℹ️',warn:'⚠️'};
+  var el=document.createElement('div');
+  el.className='toast t-'+(type||'info');
+  el.innerHTML='<span style="font-size:15px;flex-shrink:0">'+(icons[type]||'ℹ️')+'</span><span>'+msg+'</span>';
+  document.getElementById('toasts').prepend(el);
+  setTimeout(function(){el.classList.add('gone');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},350);},4000);
+}
+
+window.addEventListener('beforeunload',function(){if(camStream)camStream.getTracks().forEach(function(t){t.stop();});});
+</script>
+</body>
+</html>
